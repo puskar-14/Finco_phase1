@@ -15,6 +15,7 @@ import pandas as pd
 from fastapi import Depends, FastAPI, File, HTTPException, Query, Request, UploadFile, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, Response
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from sqlalchemy import and_, func, or_
 from sqlalchemy.orm import Session
@@ -4856,3 +4857,23 @@ def clear_notifications(
     ).delete(synchronize_session=False)
     db.commit()
     return {"unread_count": 0}
+
+
+FRONTEND_DIST_DIR = (BASE_DIR.parent / "frontend" / "dist").resolve()
+if (FRONTEND_DIST_DIR / "index.html").is_file():
+    if (FRONTEND_DIST_DIR / "assets").is_dir():
+        app.mount(
+            "/assets",
+            StaticFiles(directory=str(FRONTEND_DIST_DIR / "assets")),
+            name="frontend-assets",
+        )
+
+    @app.get("/{full_path:path}", include_in_schema=False)
+    def serve_spa_frontend(full_path: str):
+        if full_path.startswith("api/") or full_path == "api":
+            raise HTTPException(status_code=404, detail="API route not found")
+        if full_path:
+            candidate = (FRONTEND_DIST_DIR / full_path).resolve()
+            if candidate.is_relative_to(FRONTEND_DIST_DIR) and candidate.is_file():
+                return FileResponse(str(candidate))
+        return FileResponse(str(FRONTEND_DIST_DIR / "index.html"))
