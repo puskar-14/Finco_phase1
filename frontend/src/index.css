@@ -1,0 +1,261 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    @apply bg-[#F7F9FC] text-[#111827] dark:bg-[#0B0F17] dark:text-[#F1F5F9] font-sans transition-colors duration-200;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Slim visible slide bar for split-screen & mobile navigation */
+.fin-slidebar {
+  scrollbar-width: thin;
+  scrollbar-color: #94a3b8 transparent;
+}
+
+.fin-slidebar::-webkit-scrollbar {
+  height: 5px;
+}
+
+.fin-slidebar::-webkit-scrollbar-track {
+  background: rgba(148, 163, 184, 0.14);
+  border-radius: 9999px;
+}
+
+.fin-slidebar::-webkit-scrollbar-thumb {
+  background: #94a3b8;
+  border-radius: 9999px;
+}
+
+.fin-slidebar::-webkit-scrollbar-thumb:hover {
+  background: #00b386;
+}
+
+.dark .fin-slidebar::-webkit-scrollbar-thumb {
+  background: #475569;
+}
+
+/* Crisp fintech card utility */
+.fin-card {
+  @apply bg-white dark:bg-[#121823] border border-[#E5E9F0] dark:border-[#1E293B] rounded-2xl shadow-card;
+}
+
+.fin-subcard {
+  @apply bg-[#F8FAFC] dark:bg-[#0E141F] border border-[#E5E9F0] dark:border-[#1E293B] rounded-xl;
+}
+
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #CBD5E1;
+  border-radius: 9999px;
+}
+
+.dark ::-webkit-scrollbar-thumb {
+  background: #334155;
+}
+
+/* Pure-code Motion Intro keyframes */
+@keyframes finDrawLine {
+  from {
+    stroke-dashoffset: 620;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes finAreaReveal {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes finBarRise {
+  0% {
+    transform: scaleY(0.08);
+    opacity: 0.25;
+  }
+  100% {
+    transform: scaleY(1);
+    opacity: 1;
+  }
+}
+
+@keyframes finOrbitSpin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes finOrbitReverse {
+  from {
+    transform: rotate(360deg);
+  }
+  to {
+    transform: rotate(0deg);
+  }
+}
+
+@keyframes finFadeUp {
+  0% {
+    opacity: 0;
+    transform: translateY(14px) scale(0.97);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes finGlowSweep {
+  0% {
+    transform: translateX(-120%);
+  }
+  100% {
+    transform: translateX(220%);
+  }
+}
+
+@keyframes finTickerDrift {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+@keyframes finCurtainText {
+  0% {
+    opacity: 0;
+    transform: translateY(22px);
+    letter-spacing: 0.08em;
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+    letter-spacing: -0.02em;
+  }
+}
+
+@keyframes finDrawCurveLong {
+  from {
+    stroke-dashoffset: 900;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes finSkylineFloat {
+  0%,
+  100% {
+    transform: scaleY(0.86);
+  }
+  50% {
+    transform: scaleY(1.06);
+  }
+}
+
+@keyframes finPrismRotate {
+  0% {
+    transform: rotate(0deg) scale(0.92);
+    opacity: 0;
+  }
+  30% {
+    opacity: 1;
+  }
+  100% {
+    transform: rotate(45deg) scale(1);
+    opacity: 1;
+  }
+}
+
+.fin-draw-line {
+  stroke-dasharray: 620;
+  stroke-dashoffset: 620;
+  animation: finDrawLine 1.5s cubic-bezier(0.22, 1, 0.36, 1) 0.2s forwards;
+}
+
+.fin-area-reveal {
+  opacity: 0;
+  animation: finAreaReveal 0.9s ease-out 0.65s forwards;
+}
+
+.fin-bar-rise {
+  transform-origin: bottom;
+  animation: finBarRise 0.85s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.fin-orbit-slow {
+  transform-origin: center;
+  animation: finOrbitSpin 12s linear infinite;
+}
+
+.fin-orbit-rev {
+  transform-origin: center;
+  animation: finOrbitReverse 9s linear infinite;
+}
+
+.fin-fade-up {
+  opacity: 0;
+  animation: finFadeUp 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.fin-glow-sweep {
+  animation: finGlowSweep 1.9s ease-in-out infinite;
+}
+
+.fin-ticker-slow {
+  animation: finTickerDrift 18s linear infinite;
+}
+
+.fin-curtain-text {
+  animation: finCurtainText 1.1s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.fin-draw-curve-long {
+  stroke-dasharray: 900;
+  stroke-dashoffset: 900;
+  animation: finDrawCurveLong 2.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.fin-skyline-bar {
+  transform-origin: bottom;
+  animation: finSkylineFloat 2.2s ease-in-out infinite;
+}
+
+.fin-prism-lock {
+  transform-origin: center;
+  animation: finPrismRotate 1.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}

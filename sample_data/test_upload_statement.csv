@@ -1,0 +1,26 @@
+date,description,amount,type,merchant
+2026-11-01,Monthly Salary Direct Deposit,7800.00,credit,Acme Corp
+2026-11-01,Apartment Lease Rent - Greenview Towers,1650.00,debit,Greenview Towers
+2026-11-02,Starbucks Morning Coffee & Bagel,11.75,debit,Starbucks
+2026-11-03,Uber Cab to Downtown Office,24.50,debit,Uber
+2026-11-04,McDonald's McChicken Combo,14.20,debit,McDonald's
+2026-11-05,City Power Electricity Utility Bill,132.40,debit,City Power
+2026-11-07,Whole Foods Organic Groceries,118.60,debit,Whole Foods
+2026-11-08,Marriott Hotel Weekend Booking,385.00,debit,Marriott
+2026-11-09,Venmo Payment to Riya Verma,180.00,debit,Riya Verma
+2026-11-10,POS TXN 44819 REF KLM92,74.50,debit,UNKNOWN
+2026-11-11,Domino's Pepperoni Pizza Order,26.80,debit,Domino's
+2026-11-12,AT&T Fiber Broadband & Wifi Bill,79.99,debit,AT&T
+2026-11-14,Indigo Airlines Flight Ticket,295.00,debit,Indigo Airlines
+2026-11-15,UPI PAY 71204 VENDOR Z4,142.00,debit,VENDOR Z4
+2026-11-17,Zelle Transfer to Dad,250.00,debit,Dad
+2026-11-19,KFC Zinger Burger Meal,16.90,debit,KFC
+2026-11-21,Hilton Garden Inn Room Stay,240.00,debit,Hilton
+2026-11-23,Fresh Mart Supermarket Produce,89.30,debit,Fresh Mart
+2026-11-25,CARD AUTH 90311 OMEGA RETAIL,119.00,debit,OMEGA RETAIL
+2026-11-27,Amtrak Express Train Ticket,88.00,debit,Amtrak
+2026-11-29,Freelance Design Invoice Payout,950.00,credit,Studio Client
+2026-12-01,Monthly Salary Direct Deposit,7800.00,credit,Acme Corp
+2026-12-01,Apartment Lease Rent - Greenview Towers,1650.00,debit,Greenview Towers
+2026-12-02,Municipal Water & Gas Utility Bill,68.50,debit,Metro Utilities
+2026-12-03,ACH DRAFT 55920 UNRECOGNIZED,210.00,debit,UNRECOGNIZED

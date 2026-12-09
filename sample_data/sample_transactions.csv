@@ -1,0 +1,41 @@
+date,time,description,amount,type,merchant
+2026-10-01,09:05:12,Monthly Salary Credit - TechCorp Pvt Ltd,8500.00,credit,TechCorp
+2026-10-01,10:30:00,Monthly Apartment Rent - Oakwood Residency,1850.00,debit,Oakwood Residency
+2026-10-02,08:18:44,Starbucks Coffee & Croissant,14.50,debit,Starbucks
+2026-10-03,14:22:10,Uber Airport Ride,42.80,debit,Uber
+2026-10-04,20:15:33,McDonald's Drive Thru Meal,18.90,debit,McDonald's
+2026-10-05,11:02:05,Electricity & Power Utility Bill,145.00,debit,City Power
+2026-10-06,17:45:19,Whole Foods Market Groceries,134.20,debit,Whole Foods
+2026-10-07,19:11:50,Transfer to Rahul Sharma,200.00,debit,Rahul Sharma
+2026-10-08,15:00:00,Marriott Hotel Stay Weekend,420.00,debit,Marriott
+2026-10-09,21:08:27,KFC Crispy Bucket Combo,22.40,debit,KFC
+2026-10-10,13:37:09,POS TXN 99482 REF QWERTY,67.00,debit,UNKNOWN
+2026-10-11,10:12:00,Fiber Internet & Mobile Bill,89.99,debit,Verizon
+2026-10-12,06:40:15,Delta Airlines Flight Ticket,310.00,debit,Delta Airlines
+2026-10-14,18:20:48,Trader Joe's Organic Food,96.45,debit,Trader Joe's
+2026-10-15,16:55:02,UPI PAY 88213 VENDOR X9,115.00,debit,VENDOR X9
+2026-10-16,20:04:11,Venmo Payment to Priya Patel,150.00,debit,Priya Patel
+2026-10-17,22:19:40,Domino's Pizza Delivery,29.50,debit,Domino's
+2026-10-18,14:15:00,Hilton Garden Inn Booking,265.00,debit,Hilton
+2026-10-20,09:48:30,Water & Gas Municipal Bill,76.30,debit,Metro Water
+2026-10-21,17:03:22,MISC DEBIT CARD 4410 ALPHA,84.25,debit,ALPHA 4410
+2026-10-23,08:00:00,Metro Rail Monthly Pass,95.00,debit,Metro Transit
+2026-10-25,20:42:18,Olive Garden Dinner,68.40,debit,Olive Garden
+2026-10-27,12:10:05,ACH DRAFT 7721 UNRECOGNIZED,230.00,debit,UNRECOGNIZED
+2026-10-29,18:30:00,Freelance Consulting Payout,1200.00,credit,Client Payout
+2026-11-01,09:02:10,Monthly Salary Credit - TechCorp Pvt Ltd,8500.00,credit,TechCorp
+2026-11-01,10:15:00,Monthly Apartment Rent - Oakwood Residency,1850.00,debit,Oakwood Residency
+2026-11-02,13:24:55,Burger King Whopper Combo,15.80,debit,Burger King
+2026-11-04,09:40:12,Lyft Ride Downtown,26.40,debit,Lyft
+2026-11-06,18:05:37,Fresh Mart Supermarket Groceries,148.60,debit,Fresh Mart
+2026-11-08,15:30:00,Hyatt Regency Room Charge,340.00,debit,Hyatt
+2026-11-10,11:20:00,Broadband & Electricity Bill,198.00,debit,Comcast Power
+2026-11-12,19:45:10,Zelle Transfer to Mom,300.00,debit,Mom
+2026-11-14,13:11:29,SUBWAY 6INCH MEAL,12.75,debit,Subway
+2026-11-15,16:28:44,CARD AUTH 55102 ZETA CORP,175.00,debit,ZETA CORP
+2026-11-18,07:50:00,Train Ticket Amtrak Express,128.00,debit,Amtrak
+2026-11-20,20:09:14,Chipotle Mexican Grill Bowl,19.20,debit,Chipotle
+2026-11-22,15:47:03,REF 30912 MYSTERY OUTLET,54.90,debit,MYSTERY OUTLET
+2026-11-25,08:00:00,Netflix & Cloud Storage Bill,34.99,debit,Netflix
+2026-11-28,21:18:35,Send Money to Alex Mercer,120.00,debit,Alex Mercer
+2026-11-30,14:52:19,ATM CASH / UNKNOWN POS 112,90.00,debit,UNKNOWN POS

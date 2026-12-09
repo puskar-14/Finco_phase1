@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <defs>
+    <linearGradient id="fincoBg" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#00B386" />
+      <stop offset="100%" stop-color="#5367FF" />
+    </linearGradient>
+    <linearGradient id="fincoLine" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#FFFFFF" />
+      <stop offset="100%" stop-color="#D1FAE5" />
+    </linearGradient>
+  </defs>
+  <rect x="4" y="4" width="56" height="56" rx="16" fill="url(#fincoBg)" />
+  <path
+    d="M16 19 H33 M16 28 H26"
+    fill="none"
+    stroke="#FFFFFF"
+    stroke-opacity="0.88"
+    stroke-width="4.2"
+    stroke-linecap="round"
+  />
+  <path
+    d="M15 44 L26 33 L34 39 L49 21"
+    fill="none"
+    stroke="url(#fincoLine)"
+    stroke-width="5.2"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+  <circle cx="49" cy="21" r="4.5" fill="#FDE047" />
+</svg>
