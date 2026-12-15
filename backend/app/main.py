@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import List, Optional
 
 import pandas as pd
-from fastapi import Depends, FastAPI, File, HTTPException, Query, Request, UploadFile, status
+from fastapi import Depends, FastAPI, File, Form, HTTPException, Query, Request, UploadFile, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, Response
 from fastapi.staticfiles import StaticFiles
@@ -93,6 +93,7 @@ from .payments import (
     razorpay_mode_label,
     verify_razorpay_hmac,
 )
+from .parsers import FilePasswordRequiredError, parse_statement_file
 from .seed import seed_database
 
 
@@ -1747,27 +1748,21 @@ def delete_category(
 async def upload_transactions(
     file: UploadFile = File(...),
     mode: str = Query("auto"),
+    password: Optional[str] = Form(default=None),
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
     filename = file.filename or "transactions.csv"
     content = await file.read()
-    lower = filename.lower()
     try:
-        if lower.endswith(".csv"):
-            df = pd.read_csv(io.BytesIO(content))
-        elif lower.endswith(".xlsx") or lower.endswith(".xls"):
-            df = pd.read_excel(io.BytesIO(content))
-        elif lower.endswith(".json"):
-            data = json.loads(content.decode("utf-8"))
-            if isinstance(data, dict) and "transactions" in data:
-                data = data["transactions"]
-            df = pd.DataFrame(data)
-        else:
-            raise HTTPException(
-                status_code=400,
-                detail="Unsupported file type. Please upload CSV, Excel (.xlsx), or JSON.",
-            )
+        df = parse_statement_file(filename, content, password=password)
+    except FilePasswordRequiredError as exc:
+        return {
+            "status": "password_required",
+            "reason": exc.reason,
+            "filename": filename,
+            "message": exc.message,
+        }
     except HTTPException:
         raise
     except Exception as exc:

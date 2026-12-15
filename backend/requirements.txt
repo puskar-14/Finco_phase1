@@ -13,3 +13,5 @@ pytest==8.3.4
 httpx==0.28.1
 psycopg2-binary==2.9.13
 python-dotenv==1.2.4
+msoffcrypto-tool==6.1.2
+pdfplumber==0.11.11

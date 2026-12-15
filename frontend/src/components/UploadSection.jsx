@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import {
   UploadCloud,
   FileSpreadsheet,
+  Lock,
   PlusCircle,
   Sparkles,
   CheckCircle2,
@@ -14,6 +15,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { api } from '../api';
+import PasswordInput from './PasswordInput';
 
 const PIPELINE_STAGES = [
   'Uploading & parsing statement rows',
@@ -56,6 +58,8 @@ export default function UploadSection({ onUploadComplete, hasTransactions }) {
   const [result, setResult] = useState(null);
   const [error, setError] = useState('');
   const [gapPrompt, setGapPrompt] = useState(null);
+  const [passwordPrompt, setPasswordPrompt] = useState(null);
+  const [filePassword, setFilePassword] = useState('');
 
   useEffect(() => {
     if (!uploading) {
@@ -78,7 +82,7 @@ export default function UploadSection({ onUploadComplete, hasTransactions }) {
   const [amount, setAmount] = useState('');
   const [txType, setTxType] = useState('debit');
 
-  async function processFile(file, mode = 'auto') {
+  async function processFile(file, mode = 'auto', password = '') {
     if (!file) return;
     setError('');
     setResult(null);
@@ -90,11 +94,27 @@ export default function UploadSection({ onUploadComplete, hasTransactions }) {
     });
     setUploading(true);
     try {
-      const res = await api.uploadFile(file, mode, (pct) =>
-        setUploadMeta((prev) => ({ ...prev, uploadPct: pct }))
+      const res = await api.uploadFile(
+        file,
+        mode,
+        (pct) => setUploadMeta((prev) => ({ ...prev, uploadPct: pct })),
+        password
       );
+      if (res?.status === 'password_required') {
+        setPasswordPrompt({
+          file,
+          reason: res.reason,
+          message: res.message,
+        });
+        if (res.reason !== 'wrong_password') {
+          setFilePassword('');
+        }
+        return;
+      }
+      setPasswordPrompt(null);
+      setFilePassword('');
       if (res?.status === 'needs_confirmation') {
-        setGapPrompt({ kind: 'file', file, info: res });
+        setGapPrompt({ kind: 'file', file, password, info: res });
         return;
       }
       setGapPrompt(null);
@@ -108,12 +128,18 @@ export default function UploadSection({ onUploadComplete, hasTransactions }) {
     }
   }
 
+  async function handleUnlockSubmit(e) {
+    e.preventDefault();
+    if (!passwordPrompt?.file || !filePassword) return;
+    await processFile(passwordPrompt.file, 'auto', filePassword);
+  }
+
   async function handleGapDecision(mode) {
     if (!gapPrompt) return;
     const pending = gapPrompt;
     setGapPrompt(null);
     if (pending.file) {
-      await processFile(pending.file, mode);
+      await processFile(pending.file, mode, pending.password || '');
     }
   }
 
@@ -170,7 +196,7 @@ export default function UploadSection({ onUploadComplete, hasTransactions }) {
             Import Bank / Card Statement
           </h2>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-            Upload CSV, Excel (.xlsx), or JSON with{' '}
+            Upload CSV, Excel (.xlsx/.xls), PDF, or JSON with{' '}
             <code className="px-1.5 py-0.5 rounded bg-[#F1F5F9] dark:bg-[#0B0F17] text-[#111827] dark:text-slate-200 font-semibold">
               date, description, amount
             </code>{' '}
@@ -369,7 +395,7 @@ export default function UploadSection({ onUploadComplete, hasTransactions }) {
           <input
             ref={fileRef}
             type="file"
-            accept=".csv,.xlsx,.xls,.json"
+            accept=".csv,.xlsx,.xls,.pdf,.json"
             className="hidden"
             onChange={(e) => {
               const file = e.target.files?.[0];
@@ -381,11 +407,10 @@ export default function UploadSection({ onUploadComplete, hasTransactions }) {
             <FileSpreadsheet className="w-5 h-5" />
           </div>
           <p className="text-sm font-semibold text-[#111827] dark:text-white">
-            Drop CSV, Excel, or JSON statement here, or click to upload
+            Drop CSV, Excel, PDF, or JSON statement here, or click to upload
           </p>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-            Automatically identifies Food, Travel, Hotel, Fast Food, Bills, People, Rent &amp; flags
-            unknown entries as Uncategorised.
+            Password-protected Excel &amp; PDF files prompt for a password automatically; normal files open directly.
           </p>
         </div>
       )}
@@ -452,6 +477,61 @@ export default function UploadSection({ onUploadComplete, hasTransactions }) {
           >
             Classify &amp; Add
           </button>
+        </form>
+      )}
+
+      {passwordPrompt && (
+        <form
+          onSubmit={handleUnlockSubmit}
+          className="p-4 rounded-xl bg-[#EEF0FF]/70 dark:bg-[#5367FF]/10 border border-[#5367FF]/30 space-y-3 text-xs"
+        >
+          <div className="flex items-start gap-2.5">
+            <Lock className="w-4 h-4 text-[#5367FF] shrink-0 mt-0.5" />
+            <div>
+              <p className="font-bold text-[#111827] dark:text-white">
+                Password Required: {passwordPrompt.file?.name}
+              </p>
+              <p
+                className={`mt-0.5 font-medium ${
+                  passwordPrompt.reason === 'wrong_password'
+                    ? 'text-[#EB5B3C]'
+                    : 'text-slate-600 dark:text-slate-300'
+                }`}
+              >
+                {passwordPrompt.message}
+              </p>
+            </div>
+          </div>
+          <div className="flex flex-col sm:flex-row gap-2">
+            <div className="flex-1">
+              <PasswordInput
+                required
+                autoFocus
+                toggleLabel="file password"
+                value={filePassword}
+                onChange={(e) => setFilePassword(e.target.value)}
+                placeholder="Enter Excel or PDF password"
+                className="w-full pl-3 pr-9 py-2 rounded-lg bg-white dark:bg-[#121823] border border-[#E2E8F0] dark:border-[#1E293B] text-xs text-[#111827] dark:text-white"
+              />
+            </div>
+            <button
+              type="submit"
+              disabled={uploading || !filePassword}
+              className="px-4 py-2 rounded-lg bg-[#5367FF] hover:bg-indigo-600 text-white font-bold transition disabled:opacity-50"
+            >
+              {uploading ? 'Unlocking...' : 'Unlock & Import'}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setPasswordPrompt(null);
+                setFilePassword('');
+              }}
+              className="px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 text-slate-600 dark:text-slate-300 font-semibold"
+            >
+              Cancel
+            </button>
+          </div>
         </form>
       )}
 

@@ -126,9 +126,12 @@ export const api = {
   deleteCategory: (id) => request(`/categories/${id}`, { method: 'DELETE' }),
 
   // Transactions
-  uploadFile: (file, mode = 'auto', onUploadProgress = null) => {
+  uploadFile: (file, mode = 'auto', onUploadProgress = null, password = '') => {
     const formData = new FormData();
     formData.append('file', file);
+    if (password) {
+      formData.append('password', password);
+    }
     const url = `${API_BASE}/transactions/upload?mode=${encodeURIComponent(mode)}`;
     if (!onUploadProgress || typeof XMLHttpRequest === 'undefined') {
       return request(`/transactions/upload?mode=${encodeURIComponent(mode)}`, {
