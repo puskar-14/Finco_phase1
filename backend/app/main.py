@@ -633,6 +633,12 @@ def _ingest_dataframe(
     # Vectorized parsing for 50K+ row performance
     descs = df[desc_col].fillna("").astype(str).str.strip()
     valid_mask = (descs != "") & (descs.str.lower() != "nan")
+    valid_mask = valid_mask & (
+        ~descs.str.lower().str.contains(
+            r"opening balance|closing balance|brought forward|carried forward|balance b/f|balance c/f|statement total",
+            regex=True,
+        )
+    )
 
     # Skip failed/cancelled rows if Status column is present
     if status_col:

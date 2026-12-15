@@ -23,35 +23,72 @@ _DESC_HEADER_TOKENS = ("description", "narration", "memo", "details", "title", "
 _AMT_HEADER_TOKENS = ("amount", "value", "amt", "debit", "credit", "withdrawal", "deposit")
 
 
+_SUMMARY_SKIP_TOKENS = (
+    "opening balance",
+    "closing balance",
+    "brought forward",
+    "carried forward",
+    "balance b/f",
+    "balance c/f",
+    "available balance",
+    "statement total",
+    "total debit",
+    "total credit",
+)
+
+
 def _clean_cell(val) -> str:
     return " ".join(str(val if val is not None else "").split()).strip()
 
 
-def _looks_like_header(cells: List[str]) -> bool:
+def _is_summary_desc(desc: str) -> bool:
+    low = (desc or "").strip().lower()
+    return any(tok in low for tok in _SUMMARY_SKIP_TOKENS)
+
+
+def _header_score(cells: List[str]) -> int:
+    """Score a candidate header row: 2 = full tx table (date+desc+amount), 1 = partial, 0 = not header."""
     joined = [c.lower() for c in cells if c]
     if len(joined) < 3:
-        return False
+        return 0
     has_date = any(any(tok in c for tok in _DATE_HEADER_TOKENS) for c in joined)
     has_amt = any(any(tok in c for tok in _AMT_HEADER_TOKENS) for c in joined)
     has_desc = any(any(tok in c for tok in _DESC_HEADER_TOKENS) for c in joined)
-    return has_date and (has_amt or has_desc)
+    if has_date and has_amt and has_desc:
+        return 2
+    if has_date and has_amt:
+        return 1
+    return 0
+
+
+def _looks_like_header(cells: List[str]) -> bool:
+    return _header_score(cells) > 0
 
 
 def _detect_header_row(df: pd.DataFrame) -> pd.DataFrame:
-    """Promote an embedded header row when a bank Excel sheet has title banners above the table."""
+    """Promote an embedded header row when a statement sheet has account/user banners above the table."""
     if df.empty:
         return df
     cols = [str(c) for c in df.columns]
-    if _looks_like_header(cols):
+    if _header_score(cols) == 2:
         return df
-    max_scan = min(15, len(df))
+    max_scan = min(40, len(df))
+    best_idx = None
+    best_score = _header_score(cols)
     for idx in range(max_scan):
         row_vals = [_clean_cell(v) for v in df.iloc[idx].tolist()]
-        if _looks_like_header(row_vals):
-            headers = [val if val else f"col_{i}" for i, val in enumerate(row_vals)]
-            sliced = df.iloc[idx + 1 :].copy()
-            sliced.columns = headers
-            return sliced.reset_index(drop=True)
+        sc = _header_score(row_vals)
+        if sc > best_score:
+            best_score = sc
+            best_idx = idx
+            if sc == 2:
+                break
+    if best_idx is not None:
+        row_vals = [_clean_cell(v) for v in df.iloc[best_idx].tolist()]
+        headers = [val if val else f"col_{i}" for i, val in enumerate(row_vals)]
+        sliced = df.iloc[best_idx + 1 :].copy()
+        sliced.columns = headers
+        return sliced.reset_index(drop=True)
     return df
 
 
@@ -108,6 +145,7 @@ def _to_float_clean(raw: str) -> float:
 
 def _extract_tables_from_pdf(pdf) -> Optional[pd.DataFrame]:
     header: Optional[List[str]] = None
+    header_score = 0
     data_rows: List[List[str]] = []
 
     for page in pdf.pages:
@@ -119,12 +157,19 @@ def _extract_tables_from_pdf(pdf) -> Optional[pd.DataFrame]:
                 row = [_clean_cell(c) for c in raw_row]
                 if not any(row):
                     continue
-                if header is None:
-                    if _looks_like_header(row):
+                sc = _header_score(row)
+                if header is None or (sc > header_score and sc == 2):
+                    if sc > 0:
                         header = [c if c else f"col_{i}" for i, c in enumerate(row)]
-                    continue
+                        header_score = sc
+                        data_rows = []
+                        continue
+                    if header is None:
+                        continue
                 # Skip repeated page-break header rows
                 if [c.lower() for c in row[: len(header)]] == [h.lower() for h in header]:
+                    continue
+                if any(_is_summary_desc(c) for c in row):
                     continue
                 if len(row) < len(header):
                     row = row + [""] * (len(header) - len(row))
@@ -159,7 +204,7 @@ def _extract_lines_from_pdf(pdf) -> pd.DataFrame:
                     amt_val = _to_float_clean(raw_amt)
                 except ValueError:
                     amt_val = 0.0
-                if desc and amt_val != 0:
+                if desc and amt_val != 0 and not _is_summary_desc(desc):
                     if drcr in ("cr", "credit"):
                         tx_type = "credit"
                     elif drcr in ("dr", "debit") or raw_amt.strip().startswith("-"):
@@ -188,7 +233,7 @@ def _extract_lines_from_pdf(pdf) -> pd.DataFrame:
                 desc = m_split.group(1).strip()
                 dr_val = _to_float_clean(m_split.group(2))
                 cr_val = _to_float_clean(m_split.group(3))
-                if desc and (dr_val > 0 or cr_val > 0):
+                if desc and (dr_val > 0 or cr_val > 0) and not _is_summary_desc(desc):
                     records.append(
                         {
                             "date": dt_str,
@@ -241,13 +286,42 @@ def parse_pdf_statement(content: bytes, password: Optional[str] = None) -> pd.Da
     )
 
 
+def parse_csv_statement(content: bytes) -> pd.DataFrame:
+    """Parse CSV statements, skipping any account-holder metadata banner rows above the table header."""
+    import csv as csv_mod
+
+    try:
+        df = pd.read_csv(io.BytesIO(content))
+        return _detect_header_row(df)
+    except Exception:
+        text = content.decode("utf-8-sig", errors="replace")
+        lines = text.splitlines()
+        best_idx = None
+        best_score = 0
+        for idx, line in enumerate(lines[:40]):
+            try:
+                cells = next(csv_mod.reader([line]))
+            except Exception:
+                continue
+            sc = _header_score([_clean_cell(c) for c in cells])
+            if sc > best_score:
+                best_score = sc
+                best_idx = idx
+                if sc == 2:
+                    break
+        if best_idx is not None:
+            sliced = "\n".join(lines[best_idx:])
+            return pd.read_csv(io.StringIO(sliced))
+        raise
+
+
 def parse_statement_file(
     filename: str, content: bytes, password: Optional[str] = None
 ) -> pd.DataFrame:
     """Dispatch CSV, Excel (.xlsx/.xls), PDF (.pdf), or JSON uploads to the right parser."""
     lower = (filename or "").lower()
     if lower.endswith(".csv"):
-        return pd.read_csv(io.BytesIO(content))
+        return parse_csv_statement(content)
     if lower.endswith(".xlsx") or lower.endswith(".xls"):
         return parse_excel_statement(content, password=password)
     if lower.endswith(".pdf"):

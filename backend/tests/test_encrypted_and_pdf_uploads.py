@@ -183,3 +183,76 @@ def test_pdf_statement_direct_and_password_prompt(monkeypatch):
         )
         assert r_ok.status_code == 200
         assert r_ok.json()["total_processed"] == 3
+
+
+def test_statements_with_account_holder_metadata_banners():
+    with TestClient(app) as client:
+        headers = _login_user(client)
+
+        # 1. Bank CSV with Account Name, Account No, Branch, Statement Date above the real header
+        banner_csv = (
+            "Account Holder Name,Puskar Kumar Prasad\n"
+            "Account Number,XXXX-XXXX-4321\n"
+            "Branch,Bhubaneswar Main\n"
+            "Statement Date,2026-03-01 to 2026-03-31\n"
+            "\n"
+            "Txn Date,Narration,Debit,Credit\n"
+            "2026-03-01,Opening Balance,0,25000\n"
+            "2026-03-02,Swiggy Lunch Order,310,0\n"
+            "2026-03-05,Salary Deposit,0,50000\n"
+        ).encode("utf-8")
+        r_csv = client.post(
+            "/api/transactions/upload?mode=replace",
+            headers=headers,
+            files={"file": ("hdfc_banner.csv", banner_csv, "text/csv")},
+        )
+        assert r_csv.status_code == 200
+        assert r_csv.json()["total_processed"] == 2
+
+        # 2. Bank Excel with 6 metadata rows above Date/Description/Debit/Credit
+        raw_df = pd.DataFrame(
+            [
+                ["Customer Name", "Puskar Prasad", None, None],
+                ["Account No", "9876543210", None, None],
+                ["IFSC", "HDFC0001234", "Statement Date", "2026-03-31"],
+                [None, None, None, None],
+                ["Txn Date", "Particulars", "Withdrawal", "Deposit"],
+                ["2026-03-10", "Metro Rail Pass", 400.0, 0.0],
+                ["2026-03-12", "Employer Payroll", 0.0, 48000.0],
+            ]
+        )
+        xl_buf = io.BytesIO()
+        raw_df.to_excel(xl_buf, index=False, header=False)
+        r_xl = client.post(
+            "/api/transactions/upload?mode=replace",
+            headers=headers,
+            files={
+                "file": (
+                    "bank_banner.xlsx",
+                    xl_buf.getvalue(),
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                )
+            },
+        )
+        assert r_xl.status_code == 200
+        assert r_xl.json()["total_processed"] == 2
+
+        # 3. PDF with account holder info + Opening/Closing Balance + transactions
+        pdf_banner = _make_simple_pdf_bytes(
+            [
+                "Account Holder: Puskar Kumar Prasad",
+                "Account Number: 000012345678  Branch: MG Road",
+                "Statement Period: 01-03-2026 to 31-03-2026",
+                "2026-03-01 Opening Balance 15000.00 Cr",
+                "2026-03-04 IRCTC Train Ticket 1250.00 Dr",
+                "2026-03-08 Company Salary 55000.00 Cr",
+                "2026-03-31 Closing Balance 68750.00 Cr",
+            ]
+        )
+        r_pdf = client.post(
+            "/api/transactions/upload?mode=replace",
+            headers=headers,
+            files={"file": ("sbi_banner.pdf", pdf_banner, "application/pdf")},
+        )
+        assert r_pdf.status_code == 200
+        assert r_pdf.json()["total_processed"] == 2
