@@ -256,3 +256,72 @@ def test_statements_with_account_holder_metadata_banners():
         )
         assert r_pdf.status_code == 200
         assert r_pdf.json()["total_processed"] == 2
+
+
+def test_real_indian_bank_remarks_withdraw_deposit_schema():
+    """Matches real bank exports with Transaction Date, Remarks, Ref. No., Cheque No., Withdraw, Deposit, Closing Balance."""
+    with TestClient(app) as client:
+        headers = _login_user(client)
+
+        bank_xlsx = _make_xlsx_bytes(
+            [
+                {
+                    "Transaction Date": "04/04/2025",
+                    "Remarks": "UPI/CR/546024247334/Ms Sweeta Rani/IDIB/7829409104",
+                    "Ref. No.": "S38289118",
+                    "Cheque No.": "-",
+                    "Withdraw": "-",
+                    "Deposit": "20.00",
+                    "Closing Balance": "22.70",
+                },
+                {
+                    "Transaction Date": "04/04/2025",
+                    "Remarks": "UPI/DR/546059149111/SPORTA TECHNOLOGIES PRIVATE LI",
+                    "Ref. No.": "S38297700",
+                    "Cheque No.": "-",
+                    "Withdraw": "13.00",
+                    "Deposit": "-",
+                    "Closing Balance": "9.70",
+                },
+                {
+                    "Transaction Date": "11/04/2025",
+                    "Remarks": "UPI/DR/510135132174/MEDPLUS KHARAGPUR KAUSHALYA/HD",
+                    "Ref. No.": "S59126166",
+                    "Cheque No.": "-",
+                    "Withdraw": "1,206.00",
+                    "Deposit": "-",
+                    "Closing Balance": "4.70",
+                },
+                {
+                    "Transaction Date": "17/04/2025",
+                    "Remarks": "NEFT/IDFBH25107583687/RAZORPAYX ESCROW ACCOUNT",
+                    "Ref. No.": "S77524056",
+                    "Cheque No.": "-",
+                    "Withdraw": "-",
+                    "Deposit": "1,424.70",
+                    "Closing Balance": "1,431.40",
+                },
+            ]
+        )
+
+        res = client.post(
+            "/api/transactions/upload?mode=replace",
+            headers=headers,
+            files={
+                "file": (
+                    "indian_bank_export.xlsx",
+                    bank_xlsx,
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                )
+            },
+        )
+        assert res.status_code == 200
+        body = res.json()
+        assert body["total_processed"] == 4
+
+        txs = client.get("/api/transactions", headers=headers).json()["items"]
+        debits = [t for t in txs if t["tx_type"] == "debit"]
+        credits = [t for t in txs if t["tx_type"] == "credit"]
+        assert sorted(t["amount"] for t in debits) == [13.0, 1206.0]
+        assert sorted(t["amount"] for t in credits) == [20.0, 1424.7]
+        assert any(t["tx_date"] == "2025-04-17" for t in credits)

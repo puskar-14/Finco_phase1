@@ -503,14 +503,32 @@ def _parse_date_value(val) -> date:
     return parsed.date()
 
 
-def _detect_col(df_cols: List[str], candidates: List[str]) -> Optional[str]:
-    lower_map = {c.strip().lower(): c for c in df_cols}
-    for cand in candidates:
-        if cand in lower_map:
-            return lower_map[cand]
-    for c_lower, orig in lower_map.items():
-        for cand in candidates:
-            if cand in c_lower:
+def _norm_header(name: object) -> str:
+    import re
+
+    return re.sub(r"[^a-z0-9]+", " ", str(name or "").lower()).strip()
+
+
+def _detect_col(df_cols: List[object], candidates: List[str]) -> Optional[str]:
+    import re
+
+    norm_pairs = [(_norm_header(c), c) for c in df_cols]
+    cand_norms = [_norm_header(cand) for cand in candidates]
+
+    for cand in cand_norms:
+        for c_norm, orig in norm_pairs:
+            if c_norm == cand:
+                return orig
+    for cand in cand_norms:
+        pat = re.compile(rf"\b{re.escape(cand)}\b")
+        for c_norm, orig in norm_pairs:
+            if pat.search(c_norm):
+                return orig
+    for cand in cand_norms:
+        if len(cand) < 4:
+            continue
+        for c_norm, orig in norm_pairs:
+            if cand in c_norm:
                 return orig
     return None
 
@@ -522,10 +540,82 @@ def _clean_numeric_series(series: pd.Series) -> pd.Series:
         .str.replace(",", "", regex=False)
         .str.replace("$", "", regex=False)
         .str.replace("₹", "", regex=False)
+        .str.replace("€", "", regex=False)
+        .str.replace("£", "", regex=False)
+        .str.replace(r"(?i)\b(?:rs\.?|inr|usd)\b", "", regex=True)
+        .str.replace(r"(?i)\s*(?:dr\.?|cr\.?)\s*$", "", regex=True)
+        .str.replace(r"^\((.+)\)$", r"-\1", regex=True)
+        .str.replace("—", "0", regex=False)
+        .str.replace("–", "0", regex=False)
         .str.strip()
     )
-    cleaned = cleaned.replace({"": "0", "nan": "0", "NaN": "0", "None": "0", "-": "0"})
+    cleaned = cleaned.replace({"": "0", "nan": "0", "NaN": "0", "None": "0", "-": "0", "--": "0"})
     return pd.to_numeric(cleaned, errors="coerce")
+
+
+def _infer_missing_columns(
+    df: pd.DataFrame,
+    date_col: Optional[str],
+    desc_col: Optional[str],
+    amount_col: Optional[str],
+    debit_col: Optional[str],
+    credit_col: Optional[str],
+) -> tuple:
+    """Data-driven fallback when a bank statement uses unfamiliar column header names."""
+    sample = df.head(25)
+    cols = [c for c in df.columns]
+
+    if not date_col:
+        for c in cols:
+            s = sample[c].dropna().astype(str).str.strip()
+            s = s[s != ""]
+            if s.empty:
+                continue
+            # Ignore pure numbers (like Ref No / amounts) so they aren't misparsed as epoch dates
+            if s.str.fullmatch(r"[\d,.\-]+").mean() >= 0.6:
+                continue
+            parsed = pd.to_datetime(s, errors="coerce", dayfirst=True)
+            if parsed.notna().mean() >= 0.6:
+                date_col = c
+                break
+
+    used = {c for c in (date_col, amount_col, debit_col, credit_col) if c is not None}
+
+    if not amount_col and not debit_col and not credit_col:
+        for c in cols:
+            if c in used or "balance" in _norm_header(c):
+                continue
+            num = _clean_numeric_series(sample[c])
+            raw_non_empty = sample[c].dropna().astype(str).str.strip()
+            raw_non_empty = raw_non_empty[~raw_non_empty.isin(["", "-", "--", "nan"])]
+            if not raw_non_empty.empty and num.notna().mean() >= 0.7:
+                amount_col = c
+                used.add(c)
+                break
+
+    if not desc_col:
+        best_c = None
+        best_len = 0.0
+        for c in cols:
+            if c in used:
+                continue
+            nh = _norm_header(c)
+            if any(skip in nh for skip in ("balance", "ref", "cheque", "chq", "utr", "sno", "sr no")):
+                continue
+            s = sample[c].dropna().astype(str).str.strip()
+            s = s[(s != "") & (s.str.lower() != "nan")]
+            if s.empty:
+                continue
+            # Skip purely numeric columns
+            if s.str.fullmatch(r"[\d,.\-\s]+").mean() >= 0.8:
+                continue
+            avg_len = float(s.str.len().mean())
+            if avg_len > best_len:
+                best_len = avg_len
+                best_c = c
+        desc_col = best_c
+
+    return date_col, desc_col, amount_col
 
 
 def _save_transaction_snapshot(
@@ -598,36 +688,110 @@ def _ingest_dataframe(
     if df.empty:
         raise HTTPException(status_code=400, detail="Uploaded file contains no rows.")
 
-    cols = list(df.columns)
+    cols = [str(c) for c in df.columns]
+    df.columns = cols
+    non_balance_cols = [
+        c
+        for c in cols
+        if "balance" not in _norm_header(c) and not _norm_header(c).endswith(" bal")
+    ]
     date_col = _detect_col(
-        cols, ["date_time", "datetime", "timestamp", "date", "tx_date", "transaction_date", "posted_date"]
+        cols,
+        [
+            "date_time",
+            "datetime",
+            "timestamp",
+            "transaction_date",
+            "txn_date",
+            "tran_date",
+            "tx_date",
+            "value_date",
+            "posting_date",
+            "posted_date",
+            "entry_date",
+            "date",
+        ],
     )
     time_col = _detect_col(
         [c for c in cols if c != date_col],
-        ["time", "tx_time", "transaction_time"],
+        ["tx_time", "transaction_time", "txn_time", "tran_time", "time"],
     )
-    desc_col = _detect_col(cols, ["description", "narration", "memo", "details", "title", "particulars"])
+    desc_col = _detect_col(
+        cols,
+        [
+            "description",
+            "transaction_remarks",
+            "remarks",
+            "remark",
+            "narration",
+            "particulars",
+            "transaction_details",
+            "details",
+            "memo",
+            "summary",
+            "note",
+            "notes",
+            "title",
+            "payee",
+            "merchant",
+            "beneficiary",
+        ],
+    )
     amount_col = _detect_col(
-        [c for c in cols if "balance" not in c.lower()],
-        ["amount", "value", "amt", "transaction_amount"],
+        non_balance_cols,
+        ["transaction_amount", "txn_amount", "tx_amount", "amount", "amt", "value"],
     )
     debit_col = _detect_col(
-        [c for c in cols if "type" not in c.lower() and "balance" not in c.lower()],
-        ["debit_inr", "debit_amount", "debit", "withdrawal", "dr"],
+        [c for c in non_balance_cols if "type" not in _norm_header(c)],
+        [
+            "debit_inr",
+            "debit_amount",
+            "debit_amt",
+            "withdrawal_amt",
+            "withdrawal_amount",
+            "withdrawal",
+            "withdraw",
+            "debit",
+            "paid_out",
+            "money_out",
+            "outflow",
+            "dr",
+        ],
     )
     credit_col = _detect_col(
-        [c for c in cols if "type" not in c.lower() and "balance" not in c.lower()],
-        ["credit_inr", "credit_amount", "credit", "deposit", "cr"],
+        [c for c in non_balance_cols if "type" not in _norm_header(c)],
+        [
+            "credit_inr",
+            "credit_amount",
+            "credit_amt",
+            "deposit_amt",
+            "deposit_amount",
+            "deposit",
+            "credit",
+            "paid_in",
+            "money_in",
+            "inflow",
+            "cr",
+        ],
     )
-    type_col = _detect_col(cols, ["transaction_type", "tx_type", "type", "dr_cr", "credit_debit", "direction"])
-    merchant_col = _detect_col(cols, ["merchant_or_payee", "merchant", "vendor", "payee", "counterparty"])
+    type_col = _detect_col(
+        cols, ["transaction_type", "tx_type", "dr_cr", "credit_debit", "direction", "type"]
+    )
+    merchant_col = _detect_col(
+        cols, ["merchant_or_payee", "merchant", "vendor", "payee", "counterparty"]
+    )
     status_col = _detect_col(cols, ["status"])
+
+    if not date_col or not desc_col or (not amount_col and not debit_col and not credit_col):
+        date_col, desc_col, amount_col = _infer_missing_columns(
+            df, date_col, desc_col, amount_col, debit_col, credit_col
+        )
 
     has_split_amounts = bool(debit_col or credit_col)
     if not date_col or not desc_col or (not amount_col and not has_split_amounts):
         raise HTTPException(
             status_code=400,
-            detail="File must contain columns for date, description, and amount (or Debit/Credit columns).",
+            detail="Could not identify date, description/remarks, and amount (or Withdraw/Deposit / Debit/Credit) columns in this file.",
         )
 
     # Vectorized parsing for 50K+ row performance
@@ -646,8 +810,8 @@ def _ingest_dataframe(
         valid_mask = valid_mask & (~statuses.isin(["FAILED", "CANCELLED", "CANCELED", "DECLINED", "REVERSED"]))
 
     raw_date_strs = df[date_col].fillna("").astype(str).str.strip()
-    sample_dates = raw_date_strs[valid_mask].head(20)
-    use_dayfirst = bool(sample_dates.str.match(r"^\d{2}[-/]\d{2}[-/]\d{4}").any())
+    sample_dates = raw_date_strs[valid_mask].head(50)
+    use_dayfirst = bool(sample_dates.str.match(r"^\d{1,2}[-/]\d{1,2}[-/]\d{2,4}").any())
     parsed_dates = pd.to_datetime(df[date_col], errors="coerce", dayfirst=use_dayfirst)
 
     split_types: Optional[List[str]] = None

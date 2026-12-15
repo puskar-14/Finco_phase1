@@ -196,11 +196,19 @@ export default function UploadSection({ onUploadComplete, hasTransactions }) {
             Import Bank / Card Statement
           </h2>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-            Upload CSV, Excel (.xlsx/.xls), PDF, or JSON with{' '}
+            Works with any bank or UPI statement (CSV, Excel, PDF, or JSON) — automatically detects{' '}
             <code className="px-1.5 py-0.5 rounded bg-[#F1F5F9] dark:bg-[#0B0F17] text-[#111827] dark:text-slate-200 font-semibold">
-              date, description, amount
-            </code>{' '}
-            or bank-statement columns (<code className="text-[#111827] dark:text-slate-200 font-semibold">Date, Time / Date_Time, Debit_INR, Credit_INR</code>).
+              Date / Transaction Date
+            </code>
+            ,{' '}
+            <code className="px-1.5 py-0.5 rounded bg-[#F1F5F9] dark:bg-[#0B0F17] text-[#111827] dark:text-slate-200 font-semibold">
+              Remarks / Narration / Description
+            </code>
+            , and{' '}
+            <code className="px-1.5 py-0.5 rounded bg-[#F1F5F9] dark:bg-[#0B0F17] text-[#111827] dark:text-slate-200 font-semibold">
+              Withdraw / Deposit / Amount
+            </code>
+            .
           </p>
         </div>
 

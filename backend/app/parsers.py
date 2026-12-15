@@ -18,9 +18,41 @@ class FilePasswordRequiredError(Exception):
         self.message = message
 
 
-_DATE_HEADER_TOKENS = ("date", "tx_date", "transaction date", "value date", "posted date")
-_DESC_HEADER_TOKENS = ("description", "narration", "memo", "details", "title", "particulars", "remarks")
-_AMT_HEADER_TOKENS = ("amount", "value", "amt", "debit", "credit", "withdrawal", "deposit")
+_DATE_HEADER_TOKENS = (
+    "date",
+    "tx_date",
+    "transaction date",
+    "txn date",
+    "tran date",
+    "value date",
+    "posting date",
+    "posted date",
+)
+_DESC_HEADER_TOKENS = (
+    "description",
+    "narration",
+    "memo",
+    "details",
+    "title",
+    "particulars",
+    "remarks",
+    "remark",
+    "summary",
+    "payee",
+    "merchant",
+)
+_AMT_HEADER_TOKENS = (
+    "amount",
+    "value",
+    "amt",
+    "debit",
+    "credit",
+    "withdrawal",
+    "withdraw",
+    "deposit",
+    "paid out",
+    "paid in",
+)
 
 
 _SUMMARY_SKIP_TOKENS = (
