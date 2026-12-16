@@ -79,6 +79,16 @@ export const api = {
       method: 'POST',
       body: JSON.stringify(payload),
     }),
+  requestPasswordResetOtp: (email) =>
+    request('/auth/reset-password/request-otp', {
+      method: 'POST',
+      body: JSON.stringify({ email }),
+    }),
+  resetPasswordWithOtp: (payload) =>
+    request('/auth/reset-password/verify-otp', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
   logoutAllDevices: () => request('/auth/logout-all', { method: 'POST' }),
   requestEnable2FA: (email) =>
     request('/auth/2fa/request-enable', {

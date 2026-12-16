@@ -178,6 +178,16 @@ class ResetPasswordRecoveryRequest(BaseModel):
     new_password: str = Field(..., min_length=4, max_length=128)
 
 
+class ResetPasswordOtpRequest(BaseModel):
+    email: str = Field(..., min_length=3)
+
+
+class ResetPasswordOtpVerifyRequest(BaseModel):
+    email: str = Field(..., min_length=3)
+    code: str = Field(..., min_length=4, max_length=12)
+    new_password: str = Field(..., min_length=4, max_length=128)
+
+
 class ManualTransactionRequest(BaseModel):
     tx_date: date
     tx_time: str = Field(default="")
@@ -1778,8 +1788,74 @@ def reset_password_with_recovery(
     db.commit()
     return {
         "reset": True,
+        "method": "recovery_key",
         "new_recovery_code": new_code,
         "message": "Password reset successful and all previous sessions signed out.",
+    }
+
+
+@app.post("/api/auth/reset-password/request-otp")
+def request_password_reset_otp(
+    payload: ResetPasswordOtpRequest,
+    db: Session = Depends(get_db),
+):
+    email = payload.email.strip().lower()
+    if (
+        not os.environ.get("SMTP_HOST", "").strip()
+        or not os.environ.get("SMTP_USER", "").strip()
+        or not os.environ.get("SMTP_PASSWORD", "").strip()
+    ):
+        raise HTTPException(
+            status_code=503,
+            detail="Email delivery is not configured on the server yet. Use your Recovery Key or configure SMTP settings.",
+        )
+
+    user = db.query(User).filter(User.email == email).first()
+    if not user or not user.is_active:
+        return {
+            "sent": True,
+            "email": email,
+            "expires_in_minutes": 10,
+            "delivery_mode": "email",
+            "message": f"If an active account exists for {email}, a 6-digit password reset code has been sent.",
+        }
+
+    delivery = _issue_user_otp(db, user, "reset_password", "resetting your password")
+    return {
+        "sent": True,
+        "email": user.email,
+        "expires_in_minutes": 10,
+        **delivery,
+    }
+
+
+@app.post("/api/auth/reset-password/verify-otp")
+def reset_password_with_otp(
+    payload: ResetPasswordOtpVerifyRequest,
+    db: Session = Depends(get_db),
+):
+    email = payload.email.strip().lower()
+    user = db.query(User).filter(User.email == email).first()
+    if not user or not user.is_active:
+        raise HTTPException(status_code=400, detail="Invalid email or verification code.")
+
+    _verify_user_otp(user, "reset_password", payload.code)
+    user.password_hash = hash_password(payload.new_password)
+    user.token_version = int(getattr(user, "token_version", 1) or 1) + 1
+    if not is_admin_role(user.role):
+        _create_notification(
+            db,
+            user.id,
+            "profile_update",
+            "Password reset completed",
+            "Your account password was reset using an email one-time verification code.",
+            target_tab="overview",
+        )
+    db.commit()
+    return {
+        "reset": True,
+        "method": "email_otp",
+        "message": "Password reset successful via Email OTP and all previous sessions signed out.",
     }
 
 

@@ -57,7 +57,7 @@ def generate_otp_code() -> str:
 
 
 def send_email_otp(recipient_email: str, code: str, purpose_label: str) -> dict:
-    """Send a 6-digit one-time verification code via SMTP email."""
+    """Send a 6-digit one-time verification code via Mailjet HTTPS API or SMTP."""
     smtp_host = os.environ.get("SMTP_HOST", "").strip()
     smtp_user = os.environ.get("SMTP_USER", "").strip()
     smtp_pass = os.environ.get("SMTP_PASSWORD", "").strip()
@@ -70,14 +70,54 @@ def send_email_otp(recipient_email: str, code: str, purpose_label: str) -> dict:
             detail="Email delivery is not configured on the server yet. Please configure SMTP_HOST, SMTP_USER, and SMTP_PASSWORD in backend/.env.",
         )
 
+    subject = f"Finco Verification Code: {code}"
+    body_text = (
+        f"Your Finco one-time code for {purpose_label} is: {code}\n\n"
+        "This code expires in 10 minutes. If you did not request this, you can safely ignore this email."
+    )
+
+    # Use Mailjet HTTPS Send API (port 443) so Render Free Tier / Cloud Run can send without port 587 blocks
+    if smtp_host.lower().endswith("mailjet.com") and os.environ.get("SMTP_TRANSPORT", "").lower() != "smtp":
+        mj_payload = {
+            "Messages": [
+                {
+                    "From": {"Email": smtp_from, "Name": "Finco Security"},
+                    "To": [{"Email": recipient_email}],
+                    "Subject": subject,
+                    "TextPart": body_text,
+                }
+            ]
+        }
+        try:
+            with httpx.Client(auth=(smtp_user, smtp_pass), timeout=15.0) as client:
+                resp = client.post("https://api.mailjet.com/v3.1/send", json=mj_payload)
+            if resp.status_code >= 400:
+                err_detail = f"Mailjet returned HTTP {resp.status_code}"
+                try:
+                    err_json = resp.json()
+                    msg_err = err_json.get("ErrorMessage") or (
+                        (err_json.get("Messages") or [{}])[0].get("Errors") or [{}]
+                    )[0].get("ErrorMessage")
+                    if msg_err:
+                        err_detail = msg_err
+                except Exception:
+                    pass
+                raise RuntimeError(err_detail)
+        except Exception as exc:
+            raise HTTPException(
+                status_code=502,
+                detail=f"Could not send verification email: {exc}",
+            )
+        return {
+            "delivery_mode": "email",
+            "message": f"A 6-digit verification code has been sent to {recipient_email}.",
+        }
+
     msg = EmailMessage()
-    msg["Subject"] = f"Finco Verification Code: {code}"
+    msg["Subject"] = subject
     msg["From"] = f"Finco Security <{smtp_from}>"
     msg["To"] = recipient_email
-    msg.set_content(
-        f"Your Finco one-time code for {purpose_label} is: {code}\n\n"
-        f"This code expires in 10 minutes. If you did not request this, you can safely ignore this email."
-    )
+    msg.set_content(body_text)
     try:
         if smtp_port == 465 and os.environ.get("SMTP_USE_SSL", "true").lower() != "false":
             with smtplib.SMTP_SSL(smtp_host, smtp_port, timeout=12) as server:

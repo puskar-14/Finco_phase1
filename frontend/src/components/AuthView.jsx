@@ -30,6 +30,10 @@ import PasswordInput from './PasswordInput';
 
 export default function AuthView({ onAuthSuccess, theme, onToggleTheme }) {
   const [mode, setMode] = useState('login'); // 'login' | 'register' | 'reset'
+  const [resetMethod, setResetMethod] = useState('otp'); // 'otp' | 'key'
+  const [resetOtpSent, setResetOtpSent] = useState(false);
+  const [resetOtpCode, setResetOtpCode] = useState('');
+  const [resetOtpInfo, setResetOtpInfo] = useState('');
   const [email, setEmail] = useState('');
   const [fullName, setFullName] = useState('');
   const [password, setPassword] = useState('');
@@ -152,6 +156,28 @@ export default function AuthView({ onAuthSuccess, theme, onToggleTheme }) {
     setLoading(true);
     try {
       if (mode === 'reset') {
+        if (resetMethod === 'otp') {
+          if (!resetOtpSent) {
+            const res = await api.requestPasswordResetOtp(email);
+            setResetOtpSent(true);
+            setResetOtpCode('');
+            setResetOtpInfo(
+              res.message || `A 6-digit reset code has been sent to ${email}.`
+            );
+            return;
+          }
+          const res = await api.resetPasswordWithOtp({
+            email,
+            code: resetOtpCode,
+            new_password: password,
+          });
+          setResetResult(res);
+          setResetOtpSent(false);
+          setResetOtpCode('');
+          setResetOtpInfo('');
+          setPassword('');
+          return;
+        }
         const res = await api.resetPasswordWithRecovery({
           email,
           recovery_code: recoveryCode,
@@ -480,6 +506,9 @@ export default function AuthView({ onAuthSuccess, theme, onToggleTheme }) {
                     setMode('reset');
                     setError('');
                     setResetResult(null);
+                    setResetOtpSent(false);
+                    setResetOtpCode('');
+                    setResetOtpInfo('');
                   }}
                   className={`py-2 text-xs font-semibold rounded-lg transition ${
                     mode === 'reset'
@@ -487,7 +516,7 @@ export default function AuthView({ onAuthSuccess, theme, onToggleTheme }) {
                       : 'text-slate-500 dark:text-slate-400'
                   }`}
                 >
-                  Reset Key
+                  Reset Password
                 </button>
               </div>
 
@@ -570,18 +599,20 @@ export default function AuthView({ onAuthSuccess, theme, onToggleTheme }) {
                         <CheckCircle2 className="w-4 h-4 text-[#00B386]" />
                         {resetResult.message}
                       </div>
-                      <div className="flex items-center justify-between gap-2 p-2 rounded-lg bg-white dark:bg-[#121823]">
-                        <code className="font-extrabold text-slate-900 dark:text-white">
-                          {resetResult.new_recovery_code}
-                        </code>
-                        <button
-                          type="button"
-                          onClick={() => handleCopyText(resetResult.new_recovery_code)}
-                          className="text-[11px] font-bold text-[#5367FF]"
-                        >
-                          {copiedKey ? 'Copied' : 'Copy New Key'}
-                        </button>
-                      </div>
+                      {resetResult.new_recovery_code && (
+                        <div className="flex items-center justify-between gap-2 p-2 rounded-lg bg-white dark:bg-[#121823]">
+                          <code className="font-extrabold text-slate-900 dark:text-white">
+                            {resetResult.new_recovery_code}
+                          </code>
+                          <button
+                            type="button"
+                            onClick={() => handleCopyText(resetResult.new_recovery_code)}
+                            className="text-[11px] font-bold text-[#5367FF]"
+                          >
+                            {copiedKey ? 'Copied' : 'Copy New Key'}
+                          </button>
+                        </div>
+                      )}
                       <button
                         type="button"
                         onClick={() => {
@@ -596,6 +627,45 @@ export default function AuthView({ onAuthSuccess, theme, onToggleTheme }) {
                   )}
 
                   <form onSubmit={handleSubmit} className="space-y-4">
+                    {mode === 'reset' && (
+                      <div className="grid grid-cols-2 gap-2 p-1 rounded-xl bg-[#F4F6FA] dark:bg-[#0B0F17]">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setResetMethod('otp');
+                            setError('');
+                            setResetResult(null);
+                          }}
+                          className={`py-2 px-2 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition ${
+                            resetMethod === 'otp'
+                              ? 'bg-white dark:bg-[#1E293B] text-[#111827] dark:text-white shadow-sm'
+                              : 'text-slate-500 dark:text-slate-400'
+                          }`}
+                        >
+                          <Mail className="w-3.5 h-3.5" />
+                          Email OTP
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setResetMethod('key');
+                            setResetOtpSent(false);
+                            setResetOtpInfo('');
+                            setError('');
+                            setResetResult(null);
+                          }}
+                          className={`py-2 px-2 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition ${
+                            resetMethod === 'key'
+                              ? 'bg-white dark:bg-[#1E293B] text-[#111827] dark:text-white shadow-sm'
+                              : 'text-slate-500 dark:text-slate-400'
+                          }`}
+                        >
+                          <KeyRound className="w-3.5 h-3.5" />
+                          Recovery Key
+                        </button>
+                      </div>
+                    )}
+
                     {mode === 'register' && (
                       <div>
                         <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">
@@ -625,15 +695,71 @@ export default function AuthView({ onAuthSuccess, theme, onToggleTheme }) {
                           ref={emailInputRef}
                           type="email"
                           required
+                          disabled={mode === 'reset' && resetMethod === 'otp' && resetOtpSent}
                           value={email}
                           onChange={(e) => setEmail(e.target.value)}
                           placeholder="name@company.com"
-                          className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-[#F8FAFC] dark:bg-[#0B0F17] border border-[#E2E8F0] dark:border-[#1E293B] text-sm text-[#111827] dark:text-white focus:outline-none focus:border-[#00B386]"
+                          className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-[#F8FAFC] dark:bg-[#0B0F17] border border-[#E2E8F0] dark:border-[#1E293B] text-sm text-[#111827] dark:text-white focus:outline-none focus:border-[#00B386] disabled:opacity-60"
                         />
                       </div>
                     </div>
 
-                    {mode === 'reset' && (
+                    {mode === 'reset' && resetMethod === 'otp' && resetOtpSent && (
+                      <div className="space-y-3">
+                        <div className="p-3 rounded-xl bg-[#EEF0FF] dark:bg-[#5367FF]/15 border border-[#5367FF]/30 text-xs text-slate-700 dark:text-slate-200 space-y-1">
+                          <div>{resetOtpInfo || `Code sent to ${email}.`}</div>
+                          <div className="flex items-center justify-between pt-1">
+                            <button
+                              type="button"
+                              disabled={loading}
+                              onClick={async () => {
+                                setError('');
+                                setLoading(true);
+                                try {
+                                  const res = await api.requestPasswordResetOtp(email);
+                                  setResetOtpInfo(res.message || `New code sent to ${email}.`);
+                                } catch (err) {
+                                  setError(err.message || 'Could not resend code');
+                                } finally {
+                                  setLoading(false);
+                                }
+                              }}
+                              className="font-bold text-[#5367FF] hover:underline"
+                            >
+                              Resend Code
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setResetOtpSent(false);
+                                setResetOtpCode('');
+                                setResetOtpInfo('');
+                                setError('');
+                              }}
+                              className="font-semibold text-slate-500 hover:underline"
+                            >
+                              Change Email
+                            </button>
+                          </div>
+                        </div>
+                        <div>
+                          <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">
+                            6-Digit Email OTP Code
+                          </label>
+                          <input
+                            type="text"
+                            required
+                            maxLength={10}
+                            value={resetOtpCode}
+                            onChange={(e) => setResetOtpCode(e.target.value)}
+                            placeholder="Enter 6-digit code"
+                            className="w-full px-4 py-2.5 rounded-xl bg-[#F8FAFC] dark:bg-[#0B0F17] border border-[#E2E8F0] dark:border-[#1E293B] text-sm font-bold tracking-widest text-[#111827] dark:text-white focus:outline-none focus:border-[#00B386]"
+                          />
+                        </div>
+                      </div>
+                    )}
+
+                    {mode === 'reset' && resetMethod === 'key' && (
                       <div>
                         <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">
                           Account Recovery Key
@@ -652,33 +778,38 @@ export default function AuthView({ onAuthSuccess, theme, onToggleTheme }) {
                       </div>
                     )}
 
-                    <div>
-                      <div className="flex items-center justify-between mb-1.5">
-                        <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300">
-                          {mode === 'reset' ? 'New Password' : 'Password'}
-                        </label>
-                        {mode === 'login' && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setMode('reset');
-                              setError('');
-                            }}
-                            className="text-[11px] font-semibold text-[#5367FF] hover:underline"
-                          >
-                            Forgot password?
-                          </button>
-                        )}
+                    {(mode !== 'reset' || resetMethod === 'key' || resetOtpSent) && (
+                      <div>
+                        <div className="flex items-center justify-between mb-1.5">
+                          <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300">
+                            {mode === 'reset' ? 'New Password' : 'Password'}
+                          </label>
+                          {mode === 'login' && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setMode('reset');
+                                setResetOtpSent(false);
+                                setResetOtpCode('');
+                                setResetOtpInfo('');
+                                setError('');
+                              }}
+                              className="text-[11px] font-semibold text-[#5367FF] hover:underline"
+                            >
+                              Forgot password?
+                            </button>
+                          )}
+                        </div>
+                        <PasswordInput
+                          leftIcon={<Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />}
+                          required
+                          value={password}
+                          onChange={(e) => setPassword(e.target.value)}
+                          placeholder={mode === 'reset' ? 'Enter new password' : 'Enter your password'}
+                          className="w-full pl-10 pr-10 py-2.5 rounded-xl bg-[#F8FAFC] dark:bg-[#0B0F17] border border-[#E2E8F0] dark:border-[#1E293B] text-sm text-[#111827] dark:text-white focus:outline-none focus:border-[#00B386]"
+                        />
                       </div>
-                      <PasswordInput
-                        leftIcon={<Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />}
-                        required
-                        value={password}
-                        onChange={(e) => setPassword(e.target.value)}
-                        placeholder={mode === 'reset' ? 'Enter new password' : 'Enter your password'}
-                        className="w-full pl-10 pr-10 py-2.5 rounded-xl bg-[#F8FAFC] dark:bg-[#0B0F17] border border-[#E2E8F0] dark:border-[#1E293B] text-sm text-[#111827] dark:text-white focus:outline-none focus:border-[#00B386]"
-                      />
-                    </div>
+                    )}
 
                     <button
                       type="submit"
@@ -691,6 +822,10 @@ export default function AuthView({ onAuthSuccess, theme, onToggleTheme }) {
                         ? 'Continue to Dashboard'
                         : mode === 'register'
                         ? 'Create Free Account'
+                        : resetMethod === 'otp' && !resetOtpSent
+                        ? 'Send Reset OTP to Email'
+                        : resetMethod === 'otp'
+                        ? 'Verify OTP & Reset Password'
                         : 'Reset Password & Revoke Old Sessions'}
                     </button>
 
