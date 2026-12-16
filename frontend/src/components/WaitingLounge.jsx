@@ -9,7 +9,7 @@ import {
   Zap,
   ShieldCheck,
 } from 'lucide-react';
-import { playSoftClick, playSuccessChime } from '../utils/sound';
+import { playSoftClick, playSuccessChime, playSadTrombone } from '../utils/sound';
 
 const LOADING_STAGES = [
   'Connecting securely to your Finco ledger...',
@@ -103,7 +103,7 @@ export default function WaitingLounge({
       playSuccessChime();
     } else {
       setStreak(0);
-      playSoftClick();
+      playSadTrombone();
     }
   }
 

@@ -23,6 +23,7 @@ import {
   Wallet,
 } from 'lucide-react';
 import { api } from '../api';
+import { playCoinDrop } from '../utils/sound';
 import { formatMoney } from '../utils/format';
 
 function loadRazorpayScript() {
@@ -418,6 +419,7 @@ export default function GoalsPlanner({ currency = '$' }) {
       setBanner(
         `Submitted ${formatMoney(amt, currency)} (UTR: ${utr}) for Admin verification on "${goal.title}". Balance updates once Admin approves.`
       );
+      playCoinDrop();
       await loadGoals();
     } catch (err) {
       setError(err.message || 'Could not confirm UPI payment');

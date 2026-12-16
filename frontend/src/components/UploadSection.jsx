@@ -15,6 +15,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { api } from '../api';
+import { playCoinDrop } from '../utils/sound';
 import PasswordInput from './PasswordInput';
 
 const PIPELINE_STAGES = [
@@ -120,6 +121,7 @@ export default function UploadSection({ onUploadComplete, hasTransactions }) {
       setGapPrompt(null);
       setUploadMeta((prev) => ({ ...prev, uploadPct: 100, syncing: true }));
       setResult(res);
+      playCoinDrop();
       await onUploadComplete();
     } catch (err) {
       setError(err.message || 'Upload failed');

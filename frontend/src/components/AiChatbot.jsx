@@ -12,6 +12,7 @@ import {
   User as UserIcon,
 } from 'lucide-react';
 import { api } from '../api';
+import { playBotBeep } from '../utils/sound';
 import PasswordInput from './PasswordInput';
 
 const SUGGESTED_PROMPTS = [
@@ -209,6 +210,7 @@ export default function AiChatbot({ currency = '$' }) {
       if (res.assistant_message?.id) {
         setOpenSources((prev) => ({ ...prev, [res.assistant_message.id]: false }));
       }
+      playBotBeep();
     } catch (err) {
       setMessages((prev) => prev.filter((m) => m.id !== optimisticId));
       setError(err.message || 'Chatbot request failed');
