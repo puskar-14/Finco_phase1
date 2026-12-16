@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import List, Optional
 
 import pandas as pd
-from fastapi import Depends, FastAPI, File, Form, HTTPException, Query, Request, UploadFile, status
+from fastapi import BackgroundTasks, Depends, FastAPI, File, Form, HTTPException, Query, Request, UploadFile, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, Response
 from fastapi.staticfiles import StaticFiles
@@ -1256,6 +1256,17 @@ def _quick_refresh_ml_from_feedback(db: Session) -> None:
     classifier.train(categories, feedback_txs, compute_cv=False)
 
 
+def _quick_refresh_ml_background() -> None:
+    """Run incremental ML refresh safely in a fresh DB session after response returns."""
+    bg_db = SessionLocal()
+    try:
+        _quick_refresh_ml_from_feedback(bg_db)
+    except Exception:
+        pass
+    finally:
+        bg_db.close()
+
+
 # -------------------- Routes: Health & Auth --------------------
 
 @app.get("/api/health")
@@ -2235,6 +2246,7 @@ def get_matching_transaction_count(
 def classify_transaction(
     tx_id: int,
     payload: ClassifyTransactionRequest,
+    background_tasks: BackgroundTasks,
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
@@ -2266,7 +2278,7 @@ def classify_transaction(
     db.commit()
     db.refresh(tx)
     if payload.apply_to_all:
-        _quick_refresh_ml_from_feedback(db)
+        background_tasks.add_task(_quick_refresh_ml_background)
 
     return {
         **_serialize_tx(tx),
@@ -2279,6 +2291,7 @@ def classify_transaction(
 @app.post("/api/transactions/bulk-classify")
 def bulk_classify_transactions(
     payload: BulkClassifyRequest,
+    background_tasks: BackgroundTasks,
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
@@ -2311,7 +2324,7 @@ def bulk_classify_transactions(
     for tx in updated:
         db.refresh(tx)
     if updated:
-        _quick_refresh_ml_from_feedback(db)
+        background_tasks.add_task(_quick_refresh_ml_background)
 
     return {
         "updated_count": len(updated),

@@ -28,6 +28,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { api } from '../api';
+import { playCoinDrop } from '../utils/sound';
 import { formatMoney, getInitials } from '../utils/format';
 
 export default function TransactionsPanel({
@@ -45,8 +46,10 @@ export default function TransactionsPanel({
   const [customCats, setCustomCats] = useState({});
   const [draftNotes, setDraftNotes] = useState({});
   const [savingId, setSavingId] = useState(null);
+  const [savingScope, setSavingScope] = useState(null);
   const [bulkSaving, setBulkSaving] = useState(false);
   const [ruleBanner, setRuleBanner] = useState('');
+  const [promptError, setPromptError] = useState('');
   const [classifyPrompt, setClassifyPrompt] = useState(null);
   const [catChartMode, setCatChartMode] = useState('bar'); // 'bar' | 'donut'
   const [catMetric, setCatMetric] = useState('count'); // 'count' | 'amount'
@@ -121,6 +124,8 @@ export default function TransactionsPanel({
   async function openClassifyPrompt(tx, targetCategory, notes = '', isFirstTime = true) {
     if (!targetCategory) return;
     setSavingId(tx.id);
+    setPromptError('');
+    setSavingScope(null);
     let matchInfo = { matching_count: 0, vendor_pattern: '', has_existing_rule: false };
     try {
       matchInfo = await api.getMatchingTransactionCount(tx.id);
@@ -143,10 +148,15 @@ export default function TransactionsPanel({
   async function confirmClassify(applyToAll) {
     if (!classifyPrompt) return;
     const { tx, targetCategory, notes } = classifyPrompt;
+    setPromptError('');
     setSavingId(tx.id);
+    setSavingScope(applyToAll ? 'all' : 'one');
     try {
       const res = await api.classifyTransaction(tx.id, targetCategory, notes, applyToAll);
       setClassifyPrompt(null);
+      setSavingId(null);
+      setSavingScope(null);
+      playCoinDrop();
       if (applyToAll) {
         if (res?.propagated_count > 0) {
           setRuleBanner(
@@ -163,8 +173,11 @@ export default function TransactionsPanel({
         );
       }
       await onRefresh();
+    } catch (err) {
+      setPromptError(err?.message || 'Could not update category. Please try again.');
     } finally {
       setSavingId(null);
+      setSavingScope(null);
     }
   }
 
@@ -1051,14 +1064,25 @@ export default function TransactionsPanel({
               </p>
             </div>
 
+            {promptError && (
+              <div className="p-2.5 rounded-xl bg-rose-50 dark:bg-rose-500/15 border border-rose-200 dark:border-rose-500/30 text-xs font-medium text-[#EB5B3C]">
+                {promptError}
+              </div>
+            )}
+
             <div className="flex flex-col gap-2 pt-1 text-xs">
               <button
                 type="button"
                 disabled={savingId === classifyPrompt.tx.id}
                 onClick={() => confirmClassify(true)}
-                className="w-full py-2.5 px-4 rounded-xl bg-[#00B386] hover:bg-[#009E76] text-white font-bold transition disabled:opacity-50"
+                className="w-full py-2.5 px-4 rounded-xl bg-[#00B386] hover:bg-[#009E76] text-white font-bold transition disabled:opacity-60 inline-flex items-center justify-center gap-2"
               >
-                {classifyPrompt.matchingCount > 0
+                {savingId === classifyPrompt.tx.id && savingScope === 'all' && (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                )}
+                {savingId === classifyPrompt.tx.id && savingScope === 'all'
+                  ? 'Applying to all & learning rule...'
+                  : classifyPrompt.matchingCount > 0
                   ? `Apply to All (${classifyPrompt.matchingCount + 1}) & Future Uploads`
                   : 'Apply & Remember for Future Uploads'}
               </button>
@@ -1067,9 +1091,14 @@ export default function TransactionsPanel({
                 type="button"
                 disabled={savingId === classifyPrompt.tx.id}
                 onClick={() => confirmClassify(false)}
-                className="w-full py-2.5 px-4 rounded-xl bg-[#EEF0FF] dark:bg-[#5367FF]/20 text-[#5367FF] dark:text-indigo-300 hover:bg-[#5367FF] hover:text-white font-bold transition disabled:opacity-50"
+                className="w-full py-2.5 px-4 rounded-xl bg-[#EEF0FF] dark:bg-[#5367FF]/20 text-[#5367FF] dark:text-indigo-300 hover:bg-[#5367FF] hover:text-white font-bold transition disabled:opacity-60 inline-flex items-center justify-center gap-2"
               >
-                Just This One Transaction
+                {savingId === classifyPrompt.tx.id && savingScope === 'one' && (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                )}
+                {savingId === classifyPrompt.tx.id && savingScope === 'one'
+                  ? 'Updating transaction...'
+                  : 'Just This One Transaction'}
               </button>
 
               <button
