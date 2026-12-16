@@ -45,6 +45,7 @@ async function request(path, options = {}) {
 }
 
 export const api = {
+  health: () => request('/health'),
   // Auth
   login: (email, password) =>
     request('/auth/login', {

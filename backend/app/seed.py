@@ -149,14 +149,16 @@ def seed_database(db: Session) -> None:
 
     db.commit()
 
-    # Load or train ML classifier
-    categories = db.query(Category).all()
-    feedback_txs = (
-        db.query(Transaction)
-        .filter(Transaction.classification_source.in_(["user_classified", "admin_rule"]))
-        .all()
-    )
-    info = classifier.load_or_train(categories, feedback_txs)
+    # Load pre-trained ML model first to avoid querying all transactions on cold startup
+    info = classifier.load_cached()
+    if info is None:
+        categories = db.query(Category).all()
+        feedback_txs = (
+            db.query(Transaction)
+            .filter(Transaction.classification_source.in_(["user_classified", "admin_rule"]))
+            .all()
+        )
+        info = classifier.load_or_train(categories, feedback_txs)
     from .database import MLModelMetadata
 
     if db.query(MLModelMetadata).count() == 0:

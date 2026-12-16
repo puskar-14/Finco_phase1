@@ -256,6 +256,8 @@ export default function App() {
       if (!token) {
         localStorage.removeItem('finco_cached_user');
         setBootstrapping(false);
+        // Pre-warm backend & DB while user is on the login screen
+        api.health().catch(() => {});
         return;
       }
 
@@ -353,11 +355,11 @@ export default function App() {
         <AuthView
           theme={theme}
           onToggleTheme={() => setTheme((t) => (t === 'light' ? 'dark' : 'light'))}
-          onAuthSuccess={async (loggedInUser) => {
+          onAuthSuccess={(loggedInUser) => {
             setUser(loggedInUser);
             localStorage.setItem('finco_cached_user', JSON.stringify(loggedInUser));
             setActiveTab('overview');
-            await loadWorkspace();
+            loadWorkspace();
           }}
         />
       </>

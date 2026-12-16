@@ -1,6 +1,7 @@
 import os
 from datetime import datetime, timezone
 from pathlib import Path
+from typing import Optional
 from sqlalchemy import (
     Boolean,
     Column,
@@ -349,30 +350,39 @@ def get_db():
         db.close()
 
 
-def _ensure_column(conn, table: str, column: str, ddl: str) -> None:
-    cols = [col["name"] for col in inspect(conn).get_columns(table)]
+def _ensure_column(
+    conn, table: str, column: str, ddl: str, col_cache: Optional[dict] = None
+) -> None:
+    if col_cache is not None:
+        if table not in col_cache:
+            col_cache[table] = {col["name"] for col in inspect(conn).get_columns(table)}
+        cols = col_cache[table]
+    else:
+        cols = {col["name"] for col in inspect(conn).get_columns(table)}
     if column not in cols:
         conn.execute(text(f"ALTER TABLE {table} ADD COLUMN {column} {ddl}"))
+        cols.add(column)
 
 
 def init_db():
     Base.metadata.create_all(bind=engine)
+    col_cache: dict = {}
     with engine.begin() as conn:
-        _ensure_column(conn, "transactions", "tx_time", "VARCHAR(12) NOT NULL DEFAULT ''")
-        _ensure_column(conn, "users", "savings_upi_id", "VARCHAR(120) NOT NULL DEFAULT ''")
-        _ensure_column(conn, "users", "savings_upi_name", "VARCHAR(120) NOT NULL DEFAULT ''")
-        _ensure_column(conn, "users", "token_version", "INTEGER NOT NULL DEFAULT 1")
-        _ensure_column(conn, "users", "recovery_code_hash", "VARCHAR(255) NOT NULL DEFAULT ''")
-        _ensure_column(conn, "users", "two_factor_enabled", "BOOLEAN NOT NULL DEFAULT FALSE")
-        _ensure_column(conn, "users", "otp_code_hash", "VARCHAR(255) NOT NULL DEFAULT ''")
-        _ensure_column(conn, "users", "otp_purpose", "VARCHAR(30) NOT NULL DEFAULT ''")
-        _ensure_column(conn, "users", "otp_expires_at", "TIMESTAMP")
-        _ensure_column(conn, "savings_goals", "payment_provider", "VARCHAR(30) NOT NULL DEFAULT 'local'")
-        _ensure_column(conn, "savings_goals", "gateway_plan_id", "VARCHAR(80)")
-        _ensure_column(conn, "savings_goals", "gateway_subscription_id", "VARCHAR(80)")
-        _ensure_column(conn, "savings_goals", "gateway_mandate_status", "VARCHAR(30) NOT NULL DEFAULT 'none'")
-        _ensure_column(conn, "goal_ledger_entries", "payment_method", "VARCHAR(30) NOT NULL DEFAULT 'manual'")
-        _ensure_column(conn, "goal_ledger_entries", "payment_ref", "VARCHAR(120) NOT NULL DEFAULT ''")
+        _ensure_column(conn, "transactions", "tx_time", "VARCHAR(12) NOT NULL DEFAULT ''", col_cache)
+        _ensure_column(conn, "users", "savings_upi_id", "VARCHAR(120) NOT NULL DEFAULT ''", col_cache)
+        _ensure_column(conn, "users", "savings_upi_name", "VARCHAR(120) NOT NULL DEFAULT ''", col_cache)
+        _ensure_column(conn, "users", "token_version", "INTEGER NOT NULL DEFAULT 1", col_cache)
+        _ensure_column(conn, "users", "recovery_code_hash", "VARCHAR(255) NOT NULL DEFAULT ''", col_cache)
+        _ensure_column(conn, "users", "two_factor_enabled", "BOOLEAN NOT NULL DEFAULT FALSE", col_cache)
+        _ensure_column(conn, "users", "otp_code_hash", "VARCHAR(255) NOT NULL DEFAULT ''", col_cache)
+        _ensure_column(conn, "users", "otp_purpose", "VARCHAR(30) NOT NULL DEFAULT ''", col_cache)
+        _ensure_column(conn, "users", "otp_expires_at", "TIMESTAMP", col_cache)
+        _ensure_column(conn, "savings_goals", "payment_provider", "VARCHAR(30) NOT NULL DEFAULT 'local'", col_cache)
+        _ensure_column(conn, "savings_goals", "gateway_plan_id", "VARCHAR(80)", col_cache)
+        _ensure_column(conn, "savings_goals", "gateway_subscription_id", "VARCHAR(80)", col_cache)
+        _ensure_column(conn, "savings_goals", "gateway_mandate_status", "VARCHAR(30) NOT NULL DEFAULT 'none'", col_cache)
+        _ensure_column(conn, "goal_ledger_entries", "payment_method", "VARCHAR(30) NOT NULL DEFAULT 'manual'", col_cache)
+        _ensure_column(conn, "goal_ledger_entries", "payment_ref", "VARCHAR(120) NOT NULL DEFAULT ''", col_cache)
         conn.execute(
             text(
                 "CREATE INDEX IF NOT EXISTS ix_tx_user_date ON transactions (user_id, tx_date)"

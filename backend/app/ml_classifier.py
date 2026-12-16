@@ -628,11 +628,7 @@ class TransactionMLClassifier:
         }
         joblib.dump(payload, MODEL_PATH)
 
-    def load_or_train(
-        self,
-        db_categories: Optional[List[Category]] = None,
-        feedback_transactions: Optional[List[Transaction]] = None,
-    ) -> Dict:
+    def load_cached(self) -> Optional[Dict]:
         if MODEL_PATH.exists():
             try:
                 payload = joblib.load(MODEL_PATH)
@@ -649,6 +645,16 @@ class TransactionMLClassifier:
                     return self.get_info()
             except Exception:
                 pass
+        return None
+
+    def load_or_train(
+        self,
+        db_categories: Optional[List[Category]] = None,
+        feedback_transactions: Optional[List[Transaction]] = None,
+    ) -> Dict:
+        cached = self.load_cached()
+        if cached is not None:
+            return cached
         return self.train(db_categories, feedback_transactions, version=CURRENT_MODEL_VERSION)
 
     def get_info(self) -> Dict:
