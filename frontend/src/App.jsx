@@ -423,7 +423,7 @@ export default function App() {
       <div className="min-h-screen bg-[#F7F9FC] dark:bg-[#0B0F17] text-[#111827] dark:text-slate-100 flex flex-col">
       {/* Groww / Sahi Style Sticky Navbar */}
       <header className="sticky top-0 z-30 bg-white/95 dark:bg-[#121823]/95 backdrop-blur-md border-b border-[#E5E9F0] dark:border-[#1E293B]">
-        <div className="max-w-7xl mx-auto px-3 sm:px-5 h-16 flex items-center justify-between gap-3">
+        <div className="max-w-[1440px] mx-auto px-3 sm:px-5 h-16 flex items-center justify-between gap-3">
           {/* Fixed Brand Logo */}
           <button
             type="button"
@@ -440,7 +440,7 @@ export default function App() {
           </button>
 
           {/* Center Nav Tabs (Full Screen) */}
-          <nav className="hidden xl:flex items-center gap-0.5 flex-1 min-w-0">
+          <nav className="hidden xl:flex items-center gap-1 flex-1 min-w-0 overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
             {tabs.map((tab) => {
               const Icon = tab.icon;
               const active = currentTab === tab.id;
