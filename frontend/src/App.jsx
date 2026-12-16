@@ -22,8 +22,17 @@ import {
   Target,
   TrendingUp,
   User as UserIcon,
+  Volume2,
+  VolumeX,
 } from 'lucide-react';
 import { api, getToken, setToken } from './api';
+import {
+  isSoundEnabled,
+  setSoundEnabled,
+  playSoftClick,
+  playSuccessChime,
+} from './utils/sound';
+import WaitingLounge from './components/WaitingLounge';
 import AuthView from './components/AuthView';
 import HomeOverview from './components/HomeOverview';
 import Dashboard from './components/Dashboard';
@@ -47,6 +56,7 @@ export default function App() {
   const handleIntroComplete = useCallback(() => setShowIntro(false), []);
 
   const [theme, setTheme] = useState(() => localStorage.getItem('finai_theme') || 'light');
+  const [soundOn, setSoundOn] = useState(() => isSoundEnabled());
   const [currency, setCurrency] = useState(() => localStorage.getItem('finai_currency') || '$');
   const [user, setUser] = useState(null);
   const [bootstrapping, setBootstrapping] = useState(true);
@@ -90,6 +100,16 @@ export default function App() {
     if (!slideNavRef.current) return;
     slideNavRef.current.scrollBy({ left: direction * 220, behavior: 'smooth' });
   }
+
+  useEffect(() => {
+    function handleGlobalClick(e) {
+      const btn = e.target?.closest?.('button, [role="button"]');
+      if (!btn || btn.disabled || btn.dataset.noClickSound === 'true') return;
+      playSoftClick();
+    }
+    document.addEventListener('click', handleGlobalClick, true);
+    return () => document.removeEventListener('click', handleGlobalClick, true);
+  }, []);
 
   useEffect(() => {
     if (!showProfileMenu) return;
@@ -314,8 +334,11 @@ export default function App() {
         {showIntro && (
           <MotionIntro key={introRunKey} theme={theme} onComplete={handleIntroComplete} />
         )}
-        <div className="min-h-screen bg-[#F7F9FC] dark:bg-[#0B0F17] flex items-center justify-center text-slate-500 text-sm font-medium">
-          Loading Finco Workspace...
+        <div className="min-h-screen bg-[#F7F9FC] dark:bg-[#0B0F17] flex items-center justify-center py-8">
+          <WaitingLounge
+            title="Starting Finco Workspace"
+            subtitle="Checking session & connecting to your financial coach..."
+          />
         </div>
       </>
     );
@@ -535,6 +558,25 @@ export default function App() {
                 <HelpCircle className="w-4 h-4" />
               </button>
             )}
+
+            <button
+              type="button"
+              data-no-click-sound="true"
+              onClick={() => {
+                const next = !soundOn;
+                setSoundEnabled(next);
+                setSoundOn(next);
+                if (next) playSuccessChime();
+              }}
+              title={soundOn ? 'Click sounds ON (Mute)' : 'Click sounds OFF (Unmute)'}
+              className="p-2 rounded-full bg-[#F8FAFC] dark:bg-[#0B0F17] border border-[#E5E9F0] dark:border-[#1E293B] text-slate-600 dark:text-slate-300 hover:border-[#00B386] transition"
+            >
+              {soundOn ? (
+                <Volume2 className="w-4 h-4 text-[#00B386]" />
+              ) : (
+                <VolumeX className="w-4 h-4 text-slate-400" />
+              )}
+            </button>
 
             <button
               type="button"
@@ -795,7 +837,10 @@ export default function App() {
       {/* Main Content */}
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
         {loadingData && !dashboard && (
-          <div className="text-xs text-slate-500">Syncing smart predictions &amp; portfolio metrics...</div>
+          <WaitingLounge
+            title="Loading Your Financial Dashboard"
+            subtitle="Syncing smart predictions, categories & portfolio metrics..."
+          />
         )}
 
         {currentTab === 'overview' &&

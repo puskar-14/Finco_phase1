@@ -445,11 +445,29 @@ export default function AiChatbot({ currency = '$' }) {
         )}
 
         {sending && (
-          <div className="flex gap-3 items-center text-xs text-slate-500">
-            <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-[#5367FF] to-[#00B386] flex items-center justify-center text-white animate-pulse">
-              <Bot className="w-4 h-4" />
+          <div className="rounded-xl border border-[#00B386]/30 bg-gradient-to-r from-[#EEF0FF]/70 via-white to-[#E5F8F3]/70 dark:from-[#5367FF]/10 dark:via-[#121823] dark:to-[#00B386]/10 p-3.5 flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-[#5367FF] to-[#00B386] flex items-center justify-center text-white animate-pulse shrink-0">
+                <Bot className="w-4 h-4" />
+              </div>
+              <div className="space-y-0.5">
+                <div className="text-xs font-bold text-[#111827] dark:text-white">
+                  Analyzing your live financial corpus...
+                </div>
+                <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                  Matching TF-IDF categories, cashflow drivers &amp; goal milestones
+                </div>
+              </div>
             </div>
-            Searching your financial records &amp; generating reply...
+            <div className="flex items-end gap-0.5 h-4 shrink-0" aria-hidden="true">
+              {[0.45, 0.9, 0.6, 1.0].map((h, i) => (
+                <span
+                  key={i}
+                  className="w-1 rounded-full bg-[#00B386] fin-skyline-bar"
+                  style={{ height: `${Math.round(h * 15)}px`, animationDelay: `${i * 0.16}s` }}
+                />
+              ))}
+            </div>
           </div>
         )}
         <div ref={bottomRef} />
