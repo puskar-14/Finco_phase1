@@ -356,6 +356,9 @@ export default function App() {
           theme={theme}
           onToggleTheme={() => setTheme((t) => (t === 'light' ? 'dark' : 'light'))}
           onAuthSuccess={(loggedInUser) => {
+            if (typeof window !== 'undefined' && window.location.hash) {
+              window.history.replaceState(null, '', window.location.pathname + window.location.search);
+            }
             setUser(loggedInUser);
             localStorage.setItem('finco_cached_user', JSON.stringify(loggedInUser));
             setActiveTab('overview');

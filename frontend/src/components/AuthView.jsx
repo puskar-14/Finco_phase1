@@ -134,8 +134,39 @@ export default function AuthView({ onAuthSuccess, theme, onToggleTheme }) {
     };
   }, [googleConfig, mode, theme, twoFactorChallenge, handleGoogleCredential]);
 
+  function modeToHash(targetMode) {
+    if (targetMode === 'register') return '#sign-up';
+    if (targetMode === 'reset') return '#reset-password';
+    return '#sign-in';
+  }
+
+  function syncAuthHash(targetMode) {
+    if (typeof window === 'undefined') return;
+    const nextHash = modeToHash(targetMode);
+    if (window.location.hash !== nextHash) {
+      window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}${nextHash}`);
+    }
+  }
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const h = window.location.hash;
+    if (h === '#sign-up') {
+      setMode('register');
+      authCardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    } else if (h === '#reset-password') {
+      setMode('reset');
+      authCardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    } else if (h === '#sign-in') {
+      setMode('login');
+      authCardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }, []);
+
   function scrollToAuthCard(targetMode = 'login') {
+    const resolvedMode = targetMode || mode;
     if (targetMode) setMode(targetMode);
+    syncAuthHash(resolvedMode);
     setError('');
     setHighlightAuth(true);
     setTimeout(() => setHighlightAuth(false), 1200);
@@ -474,6 +505,7 @@ export default function AuthView({ onAuthSuccess, theme, onToggleTheme }) {
                   type="button"
                   onClick={() => {
                     setMode('login');
+                    syncAuthHash('login');
                     setError('');
                     setResetResult(null);
                   }}
@@ -489,6 +521,7 @@ export default function AuthView({ onAuthSuccess, theme, onToggleTheme }) {
                   type="button"
                   onClick={() => {
                     setMode('register');
+                    syncAuthHash('register');
                     setError('');
                     setResetResult(null);
                   }}
@@ -504,6 +537,7 @@ export default function AuthView({ onAuthSuccess, theme, onToggleTheme }) {
                   type="button"
                   onClick={() => {
                     setMode('reset');
+                    syncAuthHash('reset');
                     setError('');
                     setResetResult(null);
                     setResetOtpSent(false);
@@ -617,6 +651,7 @@ export default function AuthView({ onAuthSuccess, theme, onToggleTheme }) {
                         type="button"
                         onClick={() => {
                           setMode('login');
+                          syncAuthHash('login');
                           setResetResult(null);
                         }}
                         className="text-xs font-bold text-[#00B386] underline"
@@ -789,6 +824,7 @@ export default function AuthView({ onAuthSuccess, theme, onToggleTheme }) {
                               type="button"
                               onClick={() => {
                                 setMode('reset');
+                                syncAuthHash('reset');
                                 setResetOtpSent(false);
                                 setResetOtpCode('');
                                 setResetOtpInfo('');
