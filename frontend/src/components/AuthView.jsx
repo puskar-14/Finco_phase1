@@ -15,7 +15,6 @@ import {
   Check,
   BarChart3,
   Bot,
-  Camera,
   Database,
   FileSpreadsheet,
   GraduationCap,
@@ -1455,37 +1454,37 @@ export default function AuthView({ onAuthSuccess, theme, onToggleTheme }) {
                   role: 'Full-Stack Developer',
                   badge: 'Full-Stack',
                   branch: 'B.Tech CSE',
-                  place: '', // e.g. 'Kharagpur, WB'
+                  place: 'West Bengal',
                   photo: '', // drop image in frontend/public/team/puskar.jpg and set '/team/puskar.jpg'
                   gradient: 'from-[#00B386] to-[#5367FF]',
                 },
                 {
                   initials: 'RD',
                   name: 'Ranit Das',
-                  role: 'ML & Backend Developer',
-                  badge: 'ML & Backend',
+                  role: 'ML & System Design',
+                  badge: 'ML & Design',
                   branch: 'B.Tech CSE',
-                  place: '',
+                  place: 'West Bengal',
                   photo: '', // e.g. '/team/ranit.jpg'
                   gradient: 'from-[#5367FF] to-indigo-600',
                 },
                 {
                   initials: 'SB',
                   name: 'Subhabrata Bhadra',
-                  role: 'Developer & Info Collector',
-                  badge: 'Dev & Info',
+                  role: 'Backend Developer',
+                  badge: 'Backend',
                   branch: 'B.Tech CSE',
-                  place: '',
+                  place: 'West Bengal',
                   photo: '', // e.g. '/team/subhabrata.jpg'
                   gradient: 'from-emerald-500 to-teal-600',
                 },
                 {
                   initials: 'KB',
                   name: 'Koustav Bhowmick',
-                  role: 'Developer & Info Collector',
-                  badge: 'Dev & Info',
+                  role: 'Report & Documentation',
+                  badge: 'Report',
                   branch: 'B.Tech CSE',
-                  place: '',
+                  place: 'West Bengal',
                   photo: '', // e.g. '/team/koustav.jpg'
                   gradient: 'from-amber-500 to-orange-500',
                 },
@@ -1496,7 +1495,7 @@ export default function AuthView({ onAuthSuccess, theme, onToggleTheme }) {
                     key={dev.name}
                     className="p-3.5 rounded-2xl bg-white dark:bg-[#121823] border border-[#E5E9F0] dark:border-[#1E293B] hover:border-[#00B386]/50 transition flex flex-col justify-between gap-3 shadow-sm"
                   >
-                    {/* Square Photo Box */}
+                    {/* Square Avatar / Photo Box */}
                     <div className="relative aspect-square w-full rounded-xl overflow-hidden border border-[#E5E9F0] dark:border-[#1E293B]">
                       {showPhoto ? (
                         <img
@@ -1509,14 +1508,10 @@ export default function AuthView({ onAuthSuccess, theme, onToggleTheme }) {
                         />
                       ) : (
                         <div
-                          className={`w-full h-full bg-gradient-to-br ${dev.gradient} flex flex-col items-center justify-center text-white select-none`}
+                          className={`w-full h-full bg-gradient-to-br ${dev.gradient} flex items-center justify-center text-white select-none`}
                         >
-                          <span className="text-3xl font-extrabold tracking-tight drop-shadow-sm">
+                          <span className="text-4xl font-extrabold tracking-tight drop-shadow-sm">
                             {dev.initials}
-                          </span>
-                          <span className="mt-2 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white/20 backdrop-blur-sm text-[10px] font-semibold">
-                            <Camera className="w-3 h-3" />
-                            Photo Space
                           </span>
                         </div>
                       )}
@@ -1547,10 +1542,12 @@ export default function AuthView({ onAuthSuccess, theme, onToggleTheme }) {
                           <GraduationCap className="w-3 h-3 text-[#5367FF]" />
                           {dev.branch}
                         </span>
-                        <span className="inline-flex items-center gap-1 text-[10px] font-medium text-slate-400 dark:text-slate-500">
-                          <MapPin className="w-3 h-3 text-[#00B386]" />
-                          {dev.place || 'Place · TBA'}
-                        </span>
+                        {dev.place && (
+                          <span className="inline-flex items-center gap-1 text-[10px] font-medium text-slate-500 dark:text-slate-400">
+                            <MapPin className="w-3 h-3 text-[#00B386]" />
+                            {dev.place}
+                          </span>
+                        )}
                       </div>
                     </div>
                   </div>
