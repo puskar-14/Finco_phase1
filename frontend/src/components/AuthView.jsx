@@ -163,6 +163,65 @@ export default function AuthView({ onAuthSuccess, theme, onToggleTheme }) {
     }
   }, []);
 
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const sectionIds = ['why-finco', 'features', 'workflow', 'security', 'about', 'help-faq'];
+    let rafId = 0;
+
+    const updateTrailFromScroll = () => {
+      rafId = 0;
+      const scrollTop = window.scrollY || window.pageYOffset || 0;
+      const nearBottom = window.innerHeight + scrollTop >= document.documentElement.scrollHeight - 40;
+      const firstSection = document.getElementById(sectionIds[0]);
+      const firstTop = firstSection ? firstSection.getBoundingClientRect().top : Infinity;
+
+      // In the top hero / Sign-In viewport area
+      if (scrollTop < 180 || firstTop > 260) {
+        if (window.location.hash) {
+          const authHash = modeToHash(mode);
+          if (window.location.hash !== authHash) {
+            window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}${authHash}`);
+          }
+        }
+        return;
+      }
+
+      let activeSection = null;
+      for (const id of sectionIds) {
+        const el = document.getElementById(id);
+        if (!el) continue;
+        const rect = el.getBoundingClientRect();
+        if (rect.top <= 240) {
+          activeSection = id;
+        }
+      }
+      if (nearBottom && document.getElementById('help-faq')) {
+        activeSection = 'help-faq';
+      }
+
+      if (activeSection) {
+        const targetHash = `#${activeSection}`;
+        if (window.location.hash !== targetHash) {
+          window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}${targetHash}`);
+        }
+      }
+    };
+
+    const onScroll = () => {
+      if (!rafId) {
+        rafId = window.requestAnimationFrame(updateTrailFromScroll);
+      }
+    };
+
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('hashchange', onScroll);
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('hashchange', onScroll);
+      if (rafId) window.cancelAnimationFrame(rafId);
+    };
+  }, [mode]);
+
   function scrollToAuthCard(targetMode = 'login') {
     const resolvedMode = targetMode || mode;
     if (targetMode) setMode(targetMode);
@@ -477,7 +536,13 @@ export default function AuthView({ onAuthSuccess, theme, onToggleTheme }) {
           </div>
 
           {/* Right Auth Card */}
-          <div id="auth-card" ref={authCardRef} className="lg:col-span-5 scroll-mt-24">
+          <div
+            id="auth-card"
+            ref={authCardRef}
+            onFocusCapture={() => syncAuthHash(mode)}
+            onClick={() => syncAuthHash(mode)}
+            className="lg:col-span-5 scroll-mt-24"
+          >
             <div
               className={`fin-card p-7 shadow-elevated transition-all duration-300 ${
                 highlightAuth ? 'ring-2 ring-[#00B386] ring-offset-2 ring-offset-[#F7F9FC] dark:ring-offset-[#0B0F17]' : ''
