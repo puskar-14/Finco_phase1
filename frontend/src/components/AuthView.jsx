@@ -134,33 +134,6 @@ export default function AuthView({ onAuthSuccess, theme, onToggleTheme }) {
     };
   }, [googleConfig, mode, theme, twoFactorChallenge, handleGoogleCredential]);
 
-  function scrollToSection(e, sectionId) {
-    if (e) e.preventDefault();
-    if (typeof window === 'undefined') return;
-    if (sectionId === 'top') {
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    } else {
-      const el = document.getElementById(sectionId);
-      if (el) {
-        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      }
-    }
-    if (window.location.hash) {
-      window.history.replaceState(null, '', window.location.pathname + window.location.search);
-    }
-  }
-
-  useEffect(() => {
-    if (typeof window !== 'undefined' && window.location.hash) {
-      const id = window.location.hash.slice(1);
-      const el = id ? document.getElementById(id) : null;
-      if (el) {
-        setTimeout(() => el.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
-      }
-      window.history.replaceState(null, '', window.location.pathname + window.location.search);
-    }
-  }, []);
-
   function scrollToAuthCard(targetMode = 'login') {
     if (targetMode) setMode(targetMode);
     setError('');
@@ -300,7 +273,7 @@ export default function AuthView({ onAuthSuccess, theme, onToggleTheme }) {
       {/* Sticky Navigation Header */}
       <header className="sticky top-0 z-30 bg-white/90 dark:bg-[#121823]/90 backdrop-blur-md border-b border-[#E5E9F0] dark:border-[#1E293B]">
         <div className="w-full max-w-6xl mx-auto px-6 py-3.5 flex items-center justify-between gap-4">
-          <a href="#top" onClick={(e) => scrollToSection(e, 'top')} className="flex items-center gap-2.5">
+          <a href="#top" className="flex items-center gap-2.5">
             <div className="w-9 h-9 rounded-full bg-gradient-to-tr from-[#00B386] to-[#5367FF] flex items-center justify-center shadow-sm">
               <TrendingUp className="w-5 h-5 text-white" />
             </div>
@@ -313,22 +286,22 @@ export default function AuthView({ onAuthSuccess, theme, onToggleTheme }) {
           </a>
 
           <nav className="hidden md:flex items-center gap-6 text-xs font-semibold text-slate-600 dark:text-slate-300">
-            <a href="#why-finco" onClick={(e) => scrollToSection(e, 'why-finco')} className="hover:text-[#00B386] transition">
+            <a href="#why-finco" className="hover:text-[#00B386] transition">
               Why Finco
             </a>
-            <a href="#features" onClick={(e) => scrollToSection(e, 'features')} className="hover:text-[#00B386] transition">
+            <a href="#features" className="hover:text-[#00B386] transition">
               Features
             </a>
-            <a href="#workflow" onClick={(e) => scrollToSection(e, 'workflow')} className="hover:text-[#00B386] transition">
+            <a href="#workflow" className="hover:text-[#00B386] transition">
               How It Works
             </a>
-            <a href="#security" onClick={(e) => scrollToSection(e, 'security')} className="hover:text-[#00B386] transition">
+            <a href="#security" className="hover:text-[#00B386] transition">
               Security &amp; Recovery
             </a>
-            <a href="#about" onClick={(e) => scrollToSection(e, 'about')} className="hover:text-[#00B386] transition">
+            <a href="#about" className="hover:text-[#00B386] transition">
               About
             </a>
-            <a href="#help-faq" onClick={(e) => scrollToSection(e, 'help-faq')} className="hover:text-[#00B386] transition">
+            <a href="#help-faq" className="hover:text-[#00B386] transition">
               Help &amp; FAQ
             </a>
           </nav>
@@ -909,7 +882,6 @@ export default function AuthView({ onAuthSuccess, theme, onToggleTheme }) {
                     <div className="text-center pt-1">
                       <a
                         href="#help-faq"
-                        onClick={(e) => scrollToSection(e, 'help-faq')}
                         className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 hover:text-[#00B386] transition"
                       >
                         Need help? View FAQ &amp; Contact Support →
@@ -1332,19 +1304,19 @@ export default function AuthView({ onAuthSuccess, theme, onToggleTheme }) {
             <span>· AI Finance Health Coach</span>
           </div>
           <div className="flex items-center gap-5">
-            <a href="#top" onClick={(e) => scrollToSection(e, 'top')} className="hover:text-[#00B386] transition">
+            <a href="#top" className="hover:text-[#00B386] transition">
               Top
             </a>
-            <a href="#features" onClick={(e) => scrollToSection(e, 'features')} className="hover:text-[#00B386] transition">
+            <a href="#features" className="hover:text-[#00B386] transition">
               Features
             </a>
-            <a href="#workflow" onClick={(e) => scrollToSection(e, 'workflow')} className="hover:text-[#00B386] transition">
+            <a href="#workflow" className="hover:text-[#00B386] transition">
               How It Works
             </a>
-            <a href="#about" onClick={(e) => scrollToSection(e, 'about')} className="hover:text-[#00B386] transition">
+            <a href="#about" className="hover:text-[#00B386] transition">
               About
             </a>
-            <a href="#help-faq" onClick={(e) => scrollToSection(e, 'help-faq')} className="hover:text-[#00B386] transition">
+            <a href="#help-faq" className="hover:text-[#00B386] transition">
               Help &amp; FAQ
             </a>
           </div>
