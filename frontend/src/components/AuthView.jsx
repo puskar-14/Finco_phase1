@@ -15,6 +15,7 @@ import {
   Check,
   BarChart3,
   Bot,
+  Camera,
   Database,
   FileSpreadsheet,
   GraduationCap,
@@ -1252,13 +1253,79 @@ export default function AuthView({ onAuthSuccess, theme, onToggleTheme }) {
           </div>
         </section>
 
-        {/* Full-Width Rectangular About the Team & Vision Banner */}
+        {/* Full-Width About the Team & Vision Banner */}
         <section
           id="about"
-          className="fin-card p-6 sm:p-9 scroll-mt-20 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center"
+          className="fin-card p-6 sm:p-9 scroll-mt-20 space-y-8"
         >
-          {/* Left 4-Developer Team Grid */}
-          <div className="lg:col-span-6 fin-subcard p-5 sm:p-6 space-y-4">
+          {/* Top Vision, Metrics & CTA Row */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+            <div className="lg:col-span-7 space-y-3">
+              <div className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#00B386]">
+                <Sparkles className="w-3.5 h-3.5" />
+                About Finco
+              </div>
+              <h3 className="text-xl sm:text-2xl font-extrabold text-[#111827] dark:text-white leading-snug">
+                &ldquo;Personal finance should feel empowering, never overwhelming.&rdquo;
+              </h3>
+              <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+                We built Finco so anyone can drop a messy bank or UPI statement and immediately see where every rupee or dollar goes—without endless spreadsheets, hidden upsells, or guesswork. From self-learning vendor rules to safe borrowing guardrails and locked goal vaults, every detail is designed to reward steady, stress-free financial habits.
+              </p>
+              <div className="flex flex-wrap gap-2 pt-1">
+                {[
+                  'Clarity Over Guesswork',
+                  'Habit-First Coaching',
+                  'Full Data Ownership',
+                ].map((pill) => (
+                  <span
+                    key={pill}
+                    className="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#F8FAFC] dark:bg-[#0B0F17] border border-[#E5E9F0] dark:border-[#1E293B] text-slate-600 dark:text-slate-300"
+                  >
+                    {pill}
+                  </span>
+                ))}
+              </div>
+            </div>
+
+            <div className="lg:col-span-5 space-y-4">
+              <div className="grid grid-cols-2 gap-3">
+                {[
+                  { val: '50K+', label: 'Rows Analyzed Smoothly' },
+                  { val: '11+', label: 'Smart Spend Categories' },
+                  { val: '0–100', label: 'Live AI Health Score' },
+                  { val: '24/7', label: 'Offline + AI Coaching' },
+                ].map((stat) => (
+                  <div
+                    key={stat.label}
+                    className="p-3 rounded-xl bg-[#F8FAFC] dark:bg-[#0B0F17] border border-[#E5E9F0] dark:border-[#1E293B] text-center"
+                  >
+                    <div className="text-base font-extrabold text-[#00B386] tabular-nums">
+                      {stat.val}
+                    </div>
+                    <div className="text-[11px] text-slate-500 dark:text-slate-400 leading-tight mt-0.5">
+                      {stat.label}
+                    </div>
+                  </div>
+                ))}
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+                <span className="text-xs text-slate-500 dark:text-slate-400">
+                  Try Demo User / Admin or create your own workspace.
+                </span>
+                <button
+                  type="button"
+                  onClick={() => scrollToAuthCard('login')}
+                  className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-[#5367FF] hover:bg-indigo-600 text-white text-xs font-bold transition shadow-sm"
+                >
+                  Get Started Now
+                  <ArrowUpRight className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {/* Bottom 4-in-a-Row Square Developer Cards */}
+          <div className="fin-subcard p-5 sm:p-6 space-y-4">
             <div className="flex items-center justify-between gap-2 flex-wrap">
               <div className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#5367FF]">
                 <Sparkles className="w-3.5 h-3.5" />
@@ -1270,14 +1337,14 @@ export default function AuthView({ onAuthSuccess, theme, onToggleTheme }) {
               </span>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               {[
                 {
                   initials: 'PK',
                   name: 'Puskar Kumar Prasad',
                   role: 'Full-Stack Developer',
                   badge: 'Full-Stack',
-                  branch: 'CSE',
+                  branch: 'B.Tech CSE',
                   place: '', // e.g. 'Kharagpur, WB'
                   photo: '', // drop image in frontend/public/team/puskar.jpg and set '/team/puskar.jpg'
                   gradient: 'from-[#00B386] to-[#5367FF]',
@@ -1287,7 +1354,7 @@ export default function AuthView({ onAuthSuccess, theme, onToggleTheme }) {
                   name: 'Ranit Das',
                   role: 'ML & Backend Developer',
                   badge: 'ML & Backend',
-                  branch: 'CSE',
+                  branch: 'B.Tech CSE',
                   place: '',
                   photo: '', // e.g. '/team/ranit.jpg'
                   gradient: 'from-[#5367FF] to-indigo-600',
@@ -1297,7 +1364,7 @@ export default function AuthView({ onAuthSuccess, theme, onToggleTheme }) {
                   name: 'Subhabrata Bhadra',
                   role: 'Developer & Info Collector',
                   badge: 'Dev & Info',
-                  branch: 'CSE',
+                  branch: 'B.Tech CSE',
                   place: '',
                   photo: '', // e.g. '/team/subhabrata.jpg'
                   gradient: 'from-emerald-500 to-teal-600',
@@ -1307,7 +1374,7 @@ export default function AuthView({ onAuthSuccess, theme, onToggleTheme }) {
                   name: 'Koustav Bhowmick',
                   role: 'Developer & Info Collector',
                   badge: 'Dev & Info',
-                  branch: 'CSE',
+                  branch: 'B.Tech CSE',
                   place: '',
                   photo: '', // e.g. '/team/koustav.jpg'
                   gradient: 'from-amber-500 to-orange-500',
@@ -1317,9 +1384,10 @@ export default function AuthView({ onAuthSuccess, theme, onToggleTheme }) {
                 return (
                   <div
                     key={dev.name}
-                    className="p-3.5 rounded-2xl bg-white dark:bg-[#121823] border border-[#E5E9F0] dark:border-[#1E293B] hover:border-[#00B386]/50 transition flex flex-col justify-between gap-2.5"
+                    className="p-3.5 rounded-2xl bg-white dark:bg-[#121823] border border-[#E5E9F0] dark:border-[#1E293B] hover:border-[#00B386]/50 transition flex flex-col justify-between gap-3 shadow-sm"
                   >
-                    <div className="flex items-center gap-3">
+                    {/* Square Photo Box */}
+                    <div className="relative aspect-square w-full rounded-xl overflow-hidden border border-[#E5E9F0] dark:border-[#1E293B]">
                       {showPhoto ? (
                         <img
                           src={dev.photo}
@@ -1327,113 +1395,57 @@ export default function AuthView({ onAuthSuccess, theme, onToggleTheme }) {
                           onError={() =>
                             setBrokenPhotos((prev) => ({ ...prev, [dev.initials]: true }))
                           }
-                          className="w-12 h-12 rounded-2xl object-cover border border-[#E5E9F0] dark:border-[#1E293B] shrink-0 shadow-sm"
+                          className="w-full h-full object-cover"
                         />
                       ) : (
                         <div
-                          className={`w-12 h-12 rounded-2xl bg-gradient-to-tr ${dev.gradient} text-white font-extrabold text-sm flex items-center justify-center shrink-0 shadow-sm`}
+                          className={`w-full h-full bg-gradient-to-br ${dev.gradient} flex flex-col items-center justify-center text-white select-none`}
                         >
-                          {dev.initials}
+                          <span className="text-3xl font-extrabold tracking-tight drop-shadow-sm">
+                            {dev.initials}
+                          </span>
+                          <span className="mt-2 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white/20 backdrop-blur-sm text-[10px] font-semibold">
+                            <Camera className="w-3 h-3" />
+                            Photo Space
+                          </span>
                         </div>
                       )}
-                      <div className="min-w-0 flex-1">
-                        <div className="text-[13px] font-extrabold text-[#111827] dark:text-white leading-snug">
+                      <span
+                        className={`absolute top-2.5 left-2.5 px-2 py-0.5 rounded-md text-[9px] font-bold uppercase shadow-sm ${
+                          dev.initials === 'PK'
+                            ? 'bg-white/95 text-[#009E76] dark:bg-[#0B0F17]/90 dark:text-[#00D09C]'
+                            : 'bg-white/95 text-[#5367FF] dark:bg-[#0B0F17]/90 dark:text-indigo-300'
+                        }`}
+                      >
+                        {dev.badge}
+                      </span>
+                    </div>
+
+                    {/* Name, Role & CSE / Place Strip */}
+                    <div className="space-y-2">
+                      <div>
+                        <div className="text-sm font-extrabold text-[#111827] dark:text-white leading-snug">
                           {dev.name}
                         </div>
                         <div className="text-[11px] text-slate-500 dark:text-slate-400 leading-snug mt-0.5">
                           {dev.role}
                         </div>
                       </div>
-                    </div>
 
-                    <div className="pt-2 border-t border-[#F1F5F9] dark:border-[#1E293B] flex flex-wrap items-center justify-between gap-1.5">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <span
-                          className={`px-2 py-0.5 rounded-md text-[9px] font-bold uppercase ${
-                            dev.initials === 'PK'
-                              ? 'bg-[#E5F8F3] text-[#009E76] dark:bg-[#00B386]/20 dark:text-[#00D09C]'
-                              : 'bg-[#EEF0FF] text-[#5367FF] dark:bg-[#5367FF]/20 dark:text-indigo-300'
-                          }`}
-                        >
-                          {dev.badge}
-                        </span>
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[9px] font-semibold bg-[#F8FAFC] dark:bg-[#0B0F17] border border-[#E5E9F0] dark:border-[#1E293B] text-slate-600 dark:text-slate-300">
-                          <GraduationCap className="w-2.5 h-2.5 text-[#5367FF]" />
+                      <div className="pt-2 border-t border-[#F1F5F9] dark:border-[#1E293B] flex flex-wrap items-center justify-between gap-1.5">
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-semibold bg-[#F8FAFC] dark:bg-[#0B0F17] border border-[#E5E9F0] dark:border-[#1E293B] text-slate-600 dark:text-slate-300">
+                          <GraduationCap className="w-3 h-3 text-[#5367FF]" />
                           {dev.branch}
                         </span>
-                      </div>
-                      {dev.place && (
-                        <span className="inline-flex items-center gap-1 text-[10px] font-medium text-slate-500 dark:text-slate-400">
-                          <MapPin className="w-2.5 h-2.5 text-[#00B386]" />
-                          {dev.place}
+                        <span className="inline-flex items-center gap-1 text-[10px] font-medium text-slate-400 dark:text-slate-500">
+                          <MapPin className="w-3 h-3 text-[#00B386]" />
+                          {dev.place || 'Place · TBA'}
                         </span>
-                      )}
+                      </div>
                     </div>
                   </div>
                 );
               })}
-            </div>
-
-            <div className="flex flex-wrap gap-2 pt-1">
-              {[
-                'Clarity Over Guesswork',
-                'Habit-First Coaching',
-                'Full Data Ownership',
-              ].map((pill) => (
-                <span
-                  key={pill}
-                  className="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-white dark:bg-[#121823] border border-[#E5E9F0] dark:border-[#1E293B] text-slate-600 dark:text-slate-300"
-                >
-                  {pill}
-                </span>
-              ))}
-            </div>
-          </div>
-
-          {/* Right Vision, Metrics & CTA Block */}
-          <div className="lg:col-span-6 flex flex-col justify-between space-y-5">
-            <div className="space-y-3">
-              <h3 className="text-xl sm:text-2xl font-extrabold text-[#111827] dark:text-white leading-snug">
-                &ldquo;Personal finance should feel empowering, never overwhelming.&rdquo;
-              </h3>
-              <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
-                We built Finco so anyone can drop a messy bank or UPI statement and immediately see where every rupee or dollar goes—without endless spreadsheets, hidden upsells, or guesswork. From self-learning vendor rules to safe borrowing guardrails and locked goal vaults, every detail is designed to reward steady, stress-free financial habits.
-              </p>
-            </div>
-
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-              {[
-                { val: '50K+', label: 'Rows Analyzed Smoothly' },
-                { val: '11+', label: 'Smart Spend Categories' },
-                { val: '0–100', label: 'Live AI Health Score' },
-                { val: '24/7', label: 'Offline + AI Coaching' },
-              ].map((stat) => (
-                <div
-                  key={stat.label}
-                  className="p-3 rounded-xl bg-[#F8FAFC] dark:bg-[#0B0F17] border border-[#E5E9F0] dark:border-[#1E293B] text-center"
-                >
-                  <div className="text-base font-extrabold text-[#00B386] tabular-nums">
-                    {stat.val}
-                  </div>
-                  <div className="text-[11px] text-slate-500 dark:text-slate-400 leading-tight mt-0.5">
-                    {stat.label}
-                  </div>
-                </div>
-              ))}
-            </div>
-
-            <div className="pt-3 border-t border-[#F1F5F9] dark:border-[#1E293B] flex flex-wrap items-center justify-between gap-3">
-              <span className="text-xs text-slate-500 dark:text-slate-400">
-                Try Demo User / Admin or create your own private workspace.
-              </span>
-              <button
-                type="button"
-                onClick={() => scrollToAuthCard('login')}
-                className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-[#5367FF] hover:bg-indigo-600 text-white text-xs font-bold transition shadow-sm"
-              >
-                Get Started Now
-                <ArrowUpRight className="w-3.5 h-3.5" />
-              </button>
             </div>
           </div>
         </section>
