@@ -17,7 +17,9 @@ import {
   Bot,
   Database,
   FileSpreadsheet,
+  GraduationCap,
   Layers,
+  MapPin,
   QrCode,
   ShieldAlert,
   Sparkles,
@@ -46,6 +48,7 @@ export default function AuthView({ onAuthSuccess, theme, onToggleTheme }) {
   const [googleConfig, setGoogleConfig] = useState({ enabled: false, client_id: '' });
   const [copiedKey, setCopiedKey] = useState(false);
   const [highlightAuth, setHighlightAuth] = useState(false);
+  const [brokenPhotos, setBrokenPhotos] = useState({});
   const authCardRef = useRef(null);
   const emailInputRef = useRef(null);
   const googleBtnRef = useRef(null);
@@ -1256,13 +1259,14 @@ export default function AuthView({ onAuthSuccess, theme, onToggleTheme }) {
         >
           {/* Left 4-Developer Team Grid */}
           <div className="lg:col-span-6 fin-subcard p-5 sm:p-6 space-y-4">
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center justify-between gap-2 flex-wrap">
               <div className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#5367FF]">
                 <Sparkles className="w-3.5 h-3.5" />
                 About the Developers
               </div>
-              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#E5F8F3] dark:bg-[#00B386]/15 text-[#009E76] dark:text-[#00D09C]">
-                Team Finco · 4 Builders
+              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#E5F8F3] dark:bg-[#00B386]/15 text-[#009E76] dark:text-[#00D09C]">
+                <GraduationCap className="w-3 h-3" />
+                B.Tech CSE · 4 Builders
               </span>
             </div>
 
@@ -1273,6 +1277,9 @@ export default function AuthView({ onAuthSuccess, theme, onToggleTheme }) {
                   name: 'Puskar Kumar Prasad',
                   role: 'Full-Stack Developer',
                   badge: 'Full-Stack',
+                  branch: 'CSE',
+                  place: '', // e.g. 'Kharagpur, WB'
+                  photo: '', // drop image in frontend/public/team/puskar.jpg and set '/team/puskar.jpg'
                   gradient: 'from-[#00B386] to-[#5367FF]',
                 },
                 {
@@ -1280,6 +1287,9 @@ export default function AuthView({ onAuthSuccess, theme, onToggleTheme }) {
                   name: 'Ranit Das',
                   role: 'ML & Backend Developer',
                   badge: 'ML & Backend',
+                  branch: 'CSE',
+                  place: '',
+                  photo: '', // e.g. '/team/ranit.jpg'
                   gradient: 'from-[#5367FF] to-indigo-600',
                 },
                 {
@@ -1287,6 +1297,9 @@ export default function AuthView({ onAuthSuccess, theme, onToggleTheme }) {
                   name: 'Subhabrata Bhadra',
                   role: 'Developer & Info Collector',
                   badge: 'Dev & Info',
+                  branch: 'CSE',
+                  place: '',
+                  photo: '', // e.g. '/team/subhabrata.jpg'
                   gradient: 'from-emerald-500 to-teal-600',
                 },
                 {
@@ -1294,39 +1307,71 @@ export default function AuthView({ onAuthSuccess, theme, onToggleTheme }) {
                   name: 'Koustav Bhowmick',
                   role: 'Developer & Info Collector',
                   badge: 'Dev & Info',
+                  branch: 'CSE',
+                  place: '',
+                  photo: '', // e.g. '/team/koustav.jpg'
                   gradient: 'from-amber-500 to-orange-500',
                 },
-              ].map((dev) => (
-                <div
-                  key={dev.name}
-                  className="p-3.5 rounded-xl bg-white dark:bg-[#121823] border border-[#E5E9F0] dark:border-[#1E293B] flex items-center gap-3"
-                >
+              ].map((dev) => {
+                const showPhoto = Boolean(dev.photo) && !brokenPhotos[dev.initials];
+                return (
                   <div
-                    className={`w-11 h-11 rounded-xl bg-gradient-to-tr ${dev.gradient} text-white font-extrabold text-sm flex items-center justify-center shrink-0 shadow-sm`}
+                    key={dev.name}
+                    className="p-3.5 rounded-2xl bg-white dark:bg-[#121823] border border-[#E5E9F0] dark:border-[#1E293B] hover:border-[#00B386]/50 transition flex flex-col justify-between gap-2.5"
                   >
-                    {dev.initials}
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center justify-between gap-1.5">
-                      <div className="text-xs font-extrabold text-[#111827] dark:text-white truncate">
-                        {dev.name}
+                    <div className="flex items-center gap-3">
+                      {showPhoto ? (
+                        <img
+                          src={dev.photo}
+                          alt={dev.name}
+                          onError={() =>
+                            setBrokenPhotos((prev) => ({ ...prev, [dev.initials]: true }))
+                          }
+                          className="w-12 h-12 rounded-2xl object-cover border border-[#E5E9F0] dark:border-[#1E293B] shrink-0 shadow-sm"
+                        />
+                      ) : (
+                        <div
+                          className={`w-12 h-12 rounded-2xl bg-gradient-to-tr ${dev.gradient} text-white font-extrabold text-sm flex items-center justify-center shrink-0 shadow-sm`}
+                        >
+                          {dev.initials}
+                        </div>
+                      )}
+                      <div className="min-w-0 flex-1">
+                        <div className="text-[13px] font-extrabold text-[#111827] dark:text-white leading-snug">
+                          {dev.name}
+                        </div>
+                        <div className="text-[11px] text-slate-500 dark:text-slate-400 leading-snug mt-0.5">
+                          {dev.role}
+                        </div>
                       </div>
-                      <span
-                        className={`px-1.5 py-0.5 rounded text-[9px] font-bold uppercase shrink-0 ${
-                          dev.initials === 'PK'
-                            ? 'bg-[#E5F8F3] text-[#009E76] dark:bg-[#00B386]/20 dark:text-[#00D09C]'
-                            : 'bg-[#EEF0FF] text-[#5367FF] dark:bg-[#5367FF]/20 dark:text-indigo-300'
-                        }`}
-                      >
-                        {dev.badge}
-                      </span>
                     </div>
-                    <div className="text-[11px] text-slate-500 dark:text-slate-400 leading-snug mt-0.5">
-                      {dev.role}
+
+                    <div className="pt-2 border-t border-[#F1F5F9] dark:border-[#1E293B] flex flex-wrap items-center justify-between gap-1.5">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span
+                          className={`px-2 py-0.5 rounded-md text-[9px] font-bold uppercase ${
+                            dev.initials === 'PK'
+                              ? 'bg-[#E5F8F3] text-[#009E76] dark:bg-[#00B386]/20 dark:text-[#00D09C]'
+                              : 'bg-[#EEF0FF] text-[#5367FF] dark:bg-[#5367FF]/20 dark:text-indigo-300'
+                          }`}
+                        >
+                          {dev.badge}
+                        </span>
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[9px] font-semibold bg-[#F8FAFC] dark:bg-[#0B0F17] border border-[#E5E9F0] dark:border-[#1E293B] text-slate-600 dark:text-slate-300">
+                          <GraduationCap className="w-2.5 h-2.5 text-[#5367FF]" />
+                          {dev.branch}
+                        </span>
+                      </div>
+                      {dev.place && (
+                        <span className="inline-flex items-center gap-1 text-[10px] font-medium text-slate-500 dark:text-slate-400">
+                          <MapPin className="w-2.5 h-2.5 text-[#00B386]" />
+                          {dev.place}
+                        </span>
+                      )}
                     </div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
 
             <div className="flex flex-wrap gap-2 pt-1">
