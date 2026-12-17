@@ -1310,14 +1310,14 @@ export default function AuthView({ onAuthSuccess, theme, onToggleTheme }) {
               </div>
               <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
                 <span className="text-xs text-slate-500 dark:text-slate-400">
-                  Try Demo User / Admin or create your own workspace.
+                  Create your own private finance workspace in seconds.
                 </span>
                 <button
                   type="button"
-                  onClick={() => scrollToAuthCard('login')}
+                  onClick={() => scrollToAuthCard('register')}
                   className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-[#5367FF] hover:bg-indigo-600 text-white text-xs font-bold transition shadow-sm"
                 >
-                  Get Started Now
+                  Create Account
                   <ArrowUpRight className="w-3.5 h-3.5" />
                 </button>
               </div>
