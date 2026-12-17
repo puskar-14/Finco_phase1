@@ -1271,29 +1271,29 @@ export default function AuthView({ onAuthSuccess, theme, onToggleTheme }) {
                 {
                   initials: 'PK',
                   name: 'Puskar Kumar Prasad',
-                  role: 'Team Leader & Full-Stack Architect',
-                  badge: 'Leader',
+                  role: 'Full-Stack Developer',
+                  badge: 'Full-Stack',
                   gradient: 'from-[#00B386] to-[#5367FF]',
                 },
                 {
                   initials: 'RD',
                   name: 'Ranit Das',
-                  role: 'Backend APIs, Security & Payments',
-                  badge: 'Backend',
+                  role: 'ML & Backend Developer',
+                  badge: 'ML & Backend',
                   gradient: 'from-[#5367FF] to-indigo-600',
                 },
                 {
                   initials: 'SB',
                   name: 'Subhabrata Bhadra',
-                  role: 'Smart Categorization & AI Health Coach',
-                  badge: 'AI Coach',
+                  role: 'Developer & Info Collector',
+                  badge: 'Dev & Info',
                   gradient: 'from-emerald-500 to-teal-600',
                 },
                 {
                   initials: 'KB',
                   name: 'Koustav Bhowmick',
-                  role: 'Frontend UI/UX & Interactive Charts',
-                  badge: 'Frontend',
+                  role: 'Developer & Info Collector',
+                  badge: 'Dev & Info',
                   gradient: 'from-amber-500 to-orange-500',
                 },
               ].map((dev) => (
@@ -1313,7 +1313,7 @@ export default function AuthView({ onAuthSuccess, theme, onToggleTheme }) {
                       </div>
                       <span
                         className={`px-1.5 py-0.5 rounded text-[9px] font-bold uppercase shrink-0 ${
-                          dev.badge === 'Leader'
+                          dev.initials === 'PK'
                             ? 'bg-[#E5F8F3] text-[#009E76] dark:bg-[#00B386]/20 dark:text-[#00D09C]'
                             : 'bg-[#EEF0FF] text-[#5367FF] dark:bg-[#5367FF]/20 dark:text-indigo-300'
                         }`}
