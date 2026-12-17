@@ -39,7 +39,9 @@ from .chatbot import (
 from .auth import (
     create_2fa_challenge_token,
     create_access_token,
+    create_signup_challenge_token,
     decode_2fa_challenge_token,
+    decode_signup_challenge_token,
     generate_otp_code,
     generate_recovery_code,
     get_current_user,
@@ -130,6 +132,13 @@ class RegisterRequest(BaseModel):
     full_name: str = Field(..., min_length=2)
     password: str = Field(..., min_length=4)
     role: str = Field(default="user")
+    challenge_token: str = Field(default="")
+    code: str = Field(default="")
+
+
+class SignupOtpVerifyRequest(BaseModel):
+    challenge_token: str = Field(..., min_length=10)
+    code: str = Field(..., min_length=4, max_length=12)
 
 
 class LoginRequest(BaseModel):
@@ -1274,22 +1283,25 @@ def health_check():
     return {"status": "ok", "model": classifier.get_info()}
 
 
-@app.post("/api/auth/register")
-def register(payload: RegisterRequest, db: Session = Depends(get_db)):
-    email = payload.email.strip().lower()
+def _finalize_verified_signup(db: Session, challenge_token: str, code: str) -> dict:
+    challenge = decode_signup_challenge_token(challenge_token)
+    clean_code = (code or "").strip()
+    if not clean_code or not verify_password(clean_code, challenge["code_hash"]):
+        raise HTTPException(
+            status_code=400,
+            detail="Invalid confirmation code. Please check your email and try again.",
+        )
+
+    email = challenge["email"]
     if db.query(User).filter(User.email == email).first():
         raise HTTPException(status_code=400, detail="Email already registered")
-    role = "user"
-    if payload.role.lower() == "admin":
-        # Allow admin signup only if explicitly requested for demo/setup? Better: restrict self-signup to 'user' for security,
-        # while seeded admin + admin role promotion exists!
-        role = "user"
+
     user = User(
         email=email,
-        full_name=payload.full_name.strip(),
-        password_hash=hash_password(payload.password),
+        full_name=challenge["full_name"],
+        password_hash=challenge["password_hash"],
         recovery_code_hash="",
-        role=role,
+        role="user",
     )
     db.add(user)
     db.flush()
@@ -1297,7 +1309,7 @@ def register(payload: RegisterRequest, db: Session = Depends(get_db)):
         db,
         "admin_audit",
         f"New user registered: {user.full_name}",
-        f"{user.email} created an account.",
+        f"{user.email} verified their email and created an account.",
         target_tab="admin",
     )
     db.commit()
@@ -1308,6 +1320,51 @@ def register(payload: RegisterRequest, db: Session = Depends(get_db)):
         "token_type": "bearer",
         "user": _serialize_user(user),
     }
+
+
+@app.post("/api/auth/register/request-otp")
+def request_register_otp(payload: RegisterRequest, db: Session = Depends(get_db)):
+    email = payload.email.strip().lower()
+    if "@" not in email or "." not in email.split("@")[-1]:
+        raise HTTPException(status_code=400, detail="Please enter a valid email address.")
+    if db.query(User).filter(User.email == email).first():
+        raise HTTPException(status_code=400, detail="Email already registered")
+
+    full_name = payload.full_name.strip()
+    if len(full_name) < 2:
+        raise HTTPException(status_code=400, detail="Please enter your full name.")
+
+    code = generate_otp_code()
+    delivery = send_email_otp(email, code, "confirming your new Finco account email")
+    challenge_token = create_signup_challenge_token(
+        email=email,
+        full_name=full_name,
+        password_hash=hash_password(payload.password),
+        code_hash=hash_password(code),
+    )
+    return {
+        "sent": True,
+        "requires_email_verification": True,
+        "challenge_token": challenge_token,
+        "email": email,
+        "expires_in_minutes": 10,
+        **delivery,
+    }
+
+
+@app.post("/api/auth/register/verify-otp")
+def verify_register_otp(payload: SignupOtpVerifyRequest, db: Session = Depends(get_db)):
+    return _finalize_verified_signup(db, payload.challenge_token, payload.code)
+
+
+@app.post("/api/auth/register")
+def register(payload: RegisterRequest, db: Session = Depends(get_db)):
+    if not (payload.challenge_token or "").strip() or not (payload.code or "").strip():
+        raise HTTPException(
+            status_code=400,
+            detail="Please confirm your email address with the 6-digit verification code first.",
+        )
+    return _finalize_verified_signup(db, payload.challenge_token, payload.code)
 
 
 def _now_utc_naive() -> datetime:

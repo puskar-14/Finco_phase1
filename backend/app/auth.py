@@ -169,6 +169,46 @@ def decode_2fa_challenge_token(token: str) -> dict:
         )
 
 
+def create_signup_challenge_token(
+    email: str, full_name: str, password_hash: str, code_hash: str
+) -> str:
+    now = datetime.now(timezone.utc)
+    payload = {
+        "purpose": "signup_email_otp",
+        "email": email,
+        "full_name": full_name,
+        "password_hash": password_hash,
+        "code_hash": code_hash,
+        "iat": int(now.timestamp()),
+        "exp": int((now + timedelta(minutes=10)).timestamp()),
+    }
+    return jwt.encode(payload, SECRET_KEY, algorithm=ALGORITHM)
+
+
+def decode_signup_challenge_token(token: str) -> dict:
+    try:
+        payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
+        if payload.get("purpose") != "signup_email_otp":
+            raise ValueError("Invalid signup challenge purpose")
+        email = (payload.get("email") or "").strip().lower()
+        full_name = (payload.get("full_name") or "").strip()
+        password_hash = payload.get("password_hash") or ""
+        code_hash = payload.get("code_hash") or ""
+        if not email or not full_name or not password_hash or not code_hash:
+            raise ValueError("Incomplete signup challenge")
+        return {
+            "email": email,
+            "full_name": full_name,
+            "password_hash": password_hash,
+            "code_hash": code_hash,
+        }
+    except (jwt.PyJWTError, ValueError):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Email confirmation session expired. Please request a new verification code.",
+        )
+
+
 def verify_google_id_token(id_token: str, expected_client_id: str) -> dict:
     """Verify a Google Identity Services ID token via Google's tokeninfo endpoint."""
     try:

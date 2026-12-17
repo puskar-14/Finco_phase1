@@ -17,12 +17,20 @@ def test_email_otp_two_factor_activation_login_and_disable(monkeypatch):
     monkeypatch.setattr(main_mod, "send_email_otp", fake_send_email_otp)
 
     with TestClient(app) as client:
-        reg = client.post(
-            "/api/auth/register",
+        req_reg = client.post(
+            "/api/auth/register/request-otp",
             json={
                 "email": "twofa.user@finai.local",
                 "full_name": "Two Factor User",
                 "password": "password123",
+            },
+        )
+        assert req_reg.status_code == 200
+        reg = client.post(
+            "/api/auth/register/verify-otp",
+            json={
+                "challenge_token": req_reg.json()["challenge_token"],
+                "code": sent_emails[-1]["code"],
             },
         )
         assert reg.status_code == 200
@@ -153,12 +161,20 @@ def test_forgot_password_supports_email_otp_and_recovery_key(monkeypatch):
     monkeypatch.setattr(main_mod, "send_email_otp", fake_send_email_otp)
 
     with TestClient(main_mod.app) as client:
-        reg = client.post(
-            "/api/auth/register",
+        req_reg = client.post(
+            "/api/auth/register/request-otp",
             json={
                 "email": "reset.both@finai.local",
                 "full_name": "Reset Tester",
                 "password": "oldpassword1",
+            },
+        )
+        assert req_reg.status_code == 200
+        reg = client.post(
+            "/api/auth/register/verify-otp",
+            json={
+                "challenge_token": req_reg.json()["challenge_token"],
+                "code": sent_emails[-1]["code"],
             },
         )
         assert reg.status_code == 200
@@ -277,3 +293,97 @@ def test_mailjet_https_api_delivery(monkeypatch):
     assert captured["json"]["Messages"][0]["From"]["Email"] == "sender@example.com"
     assert captured["json"]["Messages"][0]["To"][0]["Email"] == "user@example.com"
     assert "654321" in captured["json"]["Messages"][0]["Subject"]
+
+
+def test_signup_requires_email_otp_verification_without_harming_demo_accounts(monkeypatch):
+    sent_emails = []
+
+    def fake_send_email_otp(recipient_email: str, code: str, purpose_label: str) -> dict:
+        sent_emails.append({"email": recipient_email, "code": code, "purpose": purpose_label})
+        return {
+            "delivery_mode": "email",
+            "message": f"A 6-digit verification code has been sent to {recipient_email}.",
+        }
+
+    monkeypatch.setattr(main_mod, "send_email_otp", fake_send_email_otp)
+
+    with TestClient(app) as client:
+        # 1. Demo accounts still sign in directly without signup OTP friction
+        demo_user = client.post(
+            "/api/auth/login",
+            json={"email": "user@finai.local", "password": "user123"},
+        )
+        assert demo_user.status_code == 200
+        assert demo_user.json()["access_token"]
+
+        demo_admin = client.post(
+            "/api/auth/login",
+            json={"email": "admin@finai.local", "password": "admin123"},
+        )
+        assert demo_admin.status_code == 200
+        assert demo_admin.json()["access_token"]
+
+        # 2. Direct /api/auth/register without email OTP confirmation is rejected
+        bypass = client.post(
+            "/api/auth/register",
+            json={
+                "email": "unverified.signup@example.com",
+                "full_name": "Unverified User",
+                "password": "secret123",
+            },
+        )
+        assert bypass.status_code == 400
+
+        # 3. Request signup OTP sends 6-digit code and does not create user until verified
+        req = client.post(
+            "/api/auth/register/request-otp",
+            json={
+                "email": "verified.signup@example.com",
+                "full_name": "Verified Builder",
+                "password": "secret123",
+            },
+        )
+        assert req.status_code == 200
+        req_data = req.json()
+        assert req_data["sent"] is True
+        assert "preview_code" not in req_data
+        assert sent_emails[-1]["email"] == "verified.signup@example.com"
+        otp_code = sent_emails[-1]["code"]
+        assert len(otp_code) == 6
+
+        # Account does not exist yet before OTP confirmation
+        pre_login = client.post(
+            "/api/auth/login",
+            json={"email": "verified.signup@example.com", "password": "secret123"},
+        )
+        assert pre_login.status_code == 401
+
+        # 4. Wrong OTP fails
+        bad_ver = client.post(
+            "/api/auth/register/verify-otp",
+            json={"challenge_token": req_data["challenge_token"], "code": "000000"},
+        )
+        assert bad_ver.status_code == 400
+
+        # 5. Valid OTP creates account and returns access token
+        ok_ver = client.post(
+            "/api/auth/register/verify-otp",
+            json={"challenge_token": req_data["challenge_token"], "code": otp_code},
+        )
+        assert ok_ver.status_code == 200
+        ver_data = ok_ver.json()
+        assert ver_data["access_token"]
+        assert ver_data["user"]["email"] == "verified.signup@example.com"
+        assert ver_data["user"]["full_name"] == "Verified Builder"
+        assert ver_data["user"]["role"] == "user"
+
+        # 6. Duplicate request-otp for already-registered email is blocked
+        dup = client.post(
+            "/api/auth/register/request-otp",
+            json={
+                "email": "verified.signup@example.com",
+                "full_name": "Verified Builder",
+                "password": "secret123",
+            },
+        )
+        assert dup.status_code == 400

@@ -1,17 +1,37 @@
 from fastapi.testclient import TestClient
 
+from app import main as main_mod
 from app.main import app
 
 
-def test_account_and_data_deletion_requires_delete_confirmation():
+def test_account_and_data_deletion_requires_delete_confirmation(monkeypatch):
+    sent_codes = []
+
+    def fake_send_email_otp(recipient_email: str, code: str, purpose_label: str) -> dict:
+        sent_codes.append(code)
+        return {
+            "delivery_mode": "email",
+            "message": f"A 6-digit verification code has been sent to {recipient_email}.",
+        }
+
+    monkeypatch.setattr(main_mod, "send_email_otp", fake_send_email_otp)
+
     with TestClient(app) as client:
-        # 1. Register a fresh user
-        reg_res = client.post(
-            "/api/auth/register",
+        # 1. Register a fresh user via 2-step email OTP confirmation
+        req_res = client.post(
+            "/api/auth/register/request-otp",
             json={
                 "email": "delete_me@finai.local",
                 "full_name": "Delete Me",
                 "password": "password123",
+            },
+        )
+        assert req_res.status_code == 200
+        reg_res = client.post(
+            "/api/auth/register/verify-otp",
+            json={
+                "challenge_token": req_res.json()["challenge_token"],
+                "code": sent_codes[-1],
             },
         )
         assert reg_res.status_code == 200

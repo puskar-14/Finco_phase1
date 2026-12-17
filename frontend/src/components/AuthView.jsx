@@ -46,6 +46,8 @@ export default function AuthView({ onAuthSuccess, theme, onToggleTheme }) {
   const [resetResult, setResetResult] = useState(null);
   const [twoFactorChallenge, setTwoFactorChallenge] = useState(null);
   const [twoFactorCode, setTwoFactorCode] = useState('');
+  const [registerChallenge, setRegisterChallenge] = useState(null);
+  const [registerCode, setRegisterCode] = useState('');
   const [googleConfig, setGoogleConfig] = useState({ enabled: false, client_id: '' });
   const [copiedKey, setCopiedKey] = useState(false);
   const [highlightAuth, setHighlightAuth] = useState(false);
@@ -93,6 +95,7 @@ export default function AuthView({ onAuthSuccess, theme, onToggleTheme }) {
       !googleConfig.enabled ||
       !googleConfig.client_id ||
       twoFactorChallenge ||
+      registerChallenge ||
       (mode !== 'login' && mode !== 'register')
     ) {
       return;
@@ -136,7 +139,7 @@ export default function AuthView({ onAuthSuccess, theme, onToggleTheme }) {
     return () => {
       cancelled = true;
     };
-  }, [googleConfig, mode, theme, twoFactorChallenge, handleGoogleCredential]);
+  }, [googleConfig, mode, theme, twoFactorChallenge, registerChallenge, handleGoogleCredential]);
 
   function modeToHash(targetMode) {
     if (targetMode === 'register') return '#sign-up';
@@ -283,10 +286,14 @@ export default function AuthView({ onAuthSuccess, theme, onToggleTheme }) {
         return;
       }
 
-      const data =
-        mode === 'login'
-          ? await api.login(email, password)
-          : await api.register(email, fullName, password);
+      if (mode === 'register') {
+        const res = await api.requestRegisterOtp(email, fullName, password);
+        setRegisterChallenge(res);
+        setRegisterCode('');
+        return;
+      }
+
+      const data = await api.login(email, password);
 
       if (data.requires_2fa) {
         setTwoFactorChallenge(data);
@@ -297,6 +304,38 @@ export default function AuthView({ onAuthSuccess, theme, onToggleTheme }) {
       onAuthSuccess(data.user);
     } catch (err) {
       setError(err.message || 'Authentication failed');
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function handleVerifyRegisterOtp(e) {
+    e.preventDefault();
+    if (!registerChallenge?.challenge_token) return;
+    setError('');
+    setLoading(true);
+    try {
+      const data = await api.verifyRegisterOtp(registerChallenge.challenge_token, registerCode);
+      setRegisterChallenge(null);
+      setRegisterCode('');
+      setToken(data.access_token);
+      onAuthSuccess(data.user);
+    } catch (err) {
+      setError(err.message || 'Email confirmation failed');
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function handleResendRegisterOtp() {
+    setError('');
+    setLoading(true);
+    try {
+      const res = await api.requestRegisterOtp(email, fullName, password);
+      setRegisterChallenge(res);
+      setRegisterCode('');
+    } catch (err) {
+      setError(err.message || 'Could not resend confirmation code');
     } finally {
       setLoading(false);
     }
@@ -409,12 +448,12 @@ export default function AuthView({ onAuthSuccess, theme, onToggleTheme }) {
               {theme === 'dark' ? (
                 <>
                   <Sun className="w-3.5 h-3.5 text-amber-400" />
-                  <span className="hidden sm:inline">Groww Light</span>
+                  <span className="hidden sm:inline">Light Mode</span>
                 </>
               ) : (
                 <>
                   <Moon className="w-3.5 h-3.5 text-[#5367FF]" />
-                  <span className="hidden sm:inline">Sahi Dark</span>
+                  <span className="hidden sm:inline">Dark Mode</span>
                 </>
               )}
             </button>
@@ -577,6 +616,8 @@ export default function AuthView({ onAuthSuccess, theme, onToggleTheme }) {
                     syncAuthHash('login');
                     setError('');
                     setResetResult(null);
+                    setRegisterChallenge(null);
+                    setRegisterCode('');
                   }}
                   className={`py-2 text-xs font-semibold rounded-lg transition ${
                     mode === 'login'
@@ -593,6 +634,8 @@ export default function AuthView({ onAuthSuccess, theme, onToggleTheme }) {
                     syncAuthHash('register');
                     setError('');
                     setResetResult(null);
+                    setRegisterChallenge(null);
+                    setRegisterCode('');
                   }}
                   className={`py-2 text-xs font-semibold rounded-lg transition ${
                     mode === 'register'
@@ -612,6 +655,8 @@ export default function AuthView({ onAuthSuccess, theme, onToggleTheme }) {
                     setResetOtpSent(false);
                     setResetOtpCode('');
                     setResetOtpInfo('');
+                    setRegisterChallenge(null);
+                    setRegisterCode('');
                   }}
                   className={`py-2 text-xs font-semibold rounded-lg transition ${
                     mode === 'reset'
@@ -623,7 +668,72 @@ export default function AuthView({ onAuthSuccess, theme, onToggleTheme }) {
                 </button>
               </div>
 
-              {twoFactorChallenge ? (
+              {mode === 'register' && registerChallenge ? (
+                <form onSubmit={handleVerifyRegisterOtp} className="space-y-4">
+                  <div className="p-4 rounded-xl bg-[#E5F8F3] dark:bg-[#00B386]/15 border border-[#00B386]/30 space-y-1.5">
+                    <div className="text-xs font-bold text-[#009E76] dark:text-[#00D09C] flex items-center gap-1.5">
+                      <Mail className="w-4 h-4" />
+                      Verify OTP to create account
+                    </div>
+                    <p className="text-xs text-slate-600 dark:text-slate-300">
+                      {registerChallenge.message ||
+                        `Enter the 6-digit OTP sent to ${registerChallenge.email}.`}
+                    </p>
+                  </div>
+
+                  {error && (
+                    <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-500/10 border border-rose-200 dark:border-rose-500/30 text-[#EB5B3C] text-xs font-medium">
+                      {error}
+                    </div>
+                  )}
+
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">
+                      OTP Code
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      autoFocus
+                      maxLength={10}
+                      value={registerCode}
+                      onChange={(e) => setRegisterCode(e.target.value)}
+                      placeholder="Enter 6-digit code"
+                      className="w-full px-4 py-2.5 rounded-xl bg-[#F8FAFC] dark:bg-[#0B0F17] border border-[#E2E8F0] dark:border-[#1E293B] text-sm font-bold tracking-widest text-[#111827] dark:text-white focus:outline-none focus:border-[#00B386]"
+                    />
+                  </div>
+
+                  <button
+                    type="submit"
+                    disabled={loading || !registerCode.trim()}
+                    className="w-full py-3 rounded-xl bg-[#00B386] hover:bg-[#009E76] text-white font-bold text-sm transition shadow-sm disabled:opacity-50"
+                  >
+                    {loading ? 'Verifying...' : 'Verify Code'}
+                  </button>
+
+                  <div className="flex items-center justify-between text-xs pt-1">
+                    <button
+                      type="button"
+                      disabled={loading}
+                      onClick={handleResendRegisterOtp}
+                      className="font-semibold text-[#5367FF] hover:underline"
+                    >
+                      Resend Code
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setRegisterChallenge(null);
+                        setRegisterCode('');
+                        setError('');
+                      }}
+                      className="font-semibold text-slate-500 hover:text-slate-800 dark:hover:text-slate-200"
+                    >
+                      ← Edit Email / Details
+                    </button>
+                  </div>
+                </form>
+              ) : twoFactorChallenge ? (
                 <form onSubmit={handleVerifyLogin2FA} className="space-y-4">
                   <div className="p-4 rounded-xl bg-[#EEF0FF] dark:bg-[#5367FF]/15 border border-[#5367FF]/30 space-y-2">
                     <div className="text-xs font-bold text-[#5367FF] dark:text-indigo-300 flex items-center gap-1.5">
@@ -926,7 +1036,7 @@ export default function AuthView({ onAuthSuccess, theme, onToggleTheme }) {
                         : mode === 'login'
                         ? 'Continue to Dashboard'
                         : mode === 'register'
-                        ? 'Create Free Account'
+                        ? 'Create Account'
                         : resetMethod === 'otp' && !resetOtpSent
                         ? 'Send Reset OTP to Email'
                         : resetMethod === 'otp'

@@ -52,10 +52,20 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({ email, password }),
     }),
-  register: (email, full_name, password) =>
-    request('/auth/register', {
+  requestRegisterOtp: (email, full_name, password) =>
+    request('/auth/register/request-otp', {
       method: 'POST',
       body: JSON.stringify({ email, full_name, password }),
+    }),
+  verifyRegisterOtp: (challenge_token, code) =>
+    request('/auth/register/verify-otp', {
+      method: 'POST',
+      body: JSON.stringify({ challenge_token, code }),
+    }),
+  register: (email, full_name, password, challenge_token, code) =>
+    request('/auth/register', {
+      method: 'POST',
+      body: JSON.stringify({ email, full_name, password, challenge_token, code }),
     }),
   me: () => request('/auth/me'),
   updateProfile: (payload) =>

@@ -124,30 +124,58 @@ def test_notifications_on_goal_completion_and_inquiry_resolve():
         )
 
 
-def test_strict_user_and_admin_notification_separation():
+def test_strict_user_and_admin_notification_separation(monkeypatch):
     from datetime import date, timedelta
+    from app import main as main_mod
+
+    sent_codes = []
+
+    def fake_send_email_otp(recipient_email: str, code: str, purpose_label: str) -> dict:
+        sent_codes.append(code)
+        return {
+            "delivery_mode": "email",
+            "message": f"A 6-digit verification code has been sent to {recipient_email}.",
+        }
+
+    monkeypatch.setattr(main_mod, "send_email_otp", fake_send_email_otp)
 
     with TestClient(app) as client:
         admin_headers = _login(client, "admin@finai.local", "admin123")
 
-        # Register two fresh distinct users so demo user profile stays untouched
-        reg1 = client.post(
-            "/api/auth/register",
+        # Register two fresh distinct users via email OTP so demo user profile stays untouched
+        req1 = client.post(
+            "/api/auth/register/request-otp",
             json={
                 "email": "notif_u1@finai.local",
                 "full_name": "First Notify User",
                 "password": "password123",
             },
         )
+        assert req1.status_code == 200
+        reg1 = client.post(
+            "/api/auth/register/verify-otp",
+            json={
+                "challenge_token": req1.json()["challenge_token"],
+                "code": sent_codes[-1],
+            },
+        )
         assert reg1.status_code == 200
         user1_headers = {"Authorization": f"Bearer {reg1.json()['access_token']}"}
 
-        reg2 = client.post(
-            "/api/auth/register",
+        req2 = client.post(
+            "/api/auth/register/request-otp",
             json={
                 "email": "notif_u2@finai.local",
                 "full_name": "Second Notify User",
                 "password": "password123",
+            },
+        )
+        assert req2.status_code == 200
+        reg2 = client.post(
+            "/api/auth/register/verify-otp",
+            json={
+                "challenge_token": req2.json()["challenge_token"],
+                "code": sent_codes[-1],
             },
         )
         assert reg2.status_code == 200

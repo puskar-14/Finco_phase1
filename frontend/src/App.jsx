@@ -586,7 +586,7 @@ export default function App() {
             <button
               type="button"
               onClick={() => setTheme((t) => (t === 'light' ? 'dark' : 'light'))}
-              title={theme === 'light' ? 'Switch to Sahi Dark' : 'Switch to Groww Light'}
+              title={theme === 'light' ? 'Switch to Dark Mode' : 'Switch to Light Mode'}
               className="p-2 rounded-full bg-[#F8FAFC] dark:bg-[#0B0F17] border border-[#E5E9F0] dark:border-[#1E293B] text-slate-600 dark:text-slate-300 hover:border-[#00B386] transition"
             >
               {theme === 'dark' ? (
@@ -809,23 +809,6 @@ export default function App() {
                 </button>
               );
             })}
-            {!isAdmin && (
-              <button
-                type="button"
-                onClick={(e) => {
-                  setActiveTab('help');
-                  e.currentTarget.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
-                }}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap shrink-0 transition ${
-                  activeTab === 'help'
-                    ? 'bg-[#00B386] text-white shadow-sm'
-                    : 'bg-[#F1F5F9] dark:bg-[#0B0F17] text-slate-600 dark:text-slate-300 hover:text-[#111827] dark:hover:text-white'
-                }`}
-              >
-                <HelpCircle className="w-3.5 h-3.5 shrink-0" />
-                <span>Help &amp; FAQ</span>
-              </button>
-            )}
           </div>
 
           <button

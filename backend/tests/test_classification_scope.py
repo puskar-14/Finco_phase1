@@ -1,5 +1,6 @@
 from fastapi.testclient import TestClient
 
+from app import main as main_mod
 from app.main import app
 
 
@@ -9,15 +10,34 @@ def _login(client: TestClient, email: str, password: str) -> dict:
     return {"Authorization": f"Bearer {res.json()['access_token']}"}
 
 
-def test_classify_just_one_vs_apply_to_all_preserves_specific_purchases():
+def test_classify_just_one_vs_apply_to_all_preserves_specific_purchases(monkeypatch):
+    sent_codes = []
+
+    def fake_send_email_otp(recipient_email: str, code: str, purpose_label: str) -> dict:
+        sent_codes.append(code)
+        return {
+            "delivery_mode": "email",
+            "message": f"A 6-digit verification code has been sent to {recipient_email}.",
+        }
+
+    monkeypatch.setattr(main_mod, "send_email_otp", fake_send_email_otp)
+
     with TestClient(app) as client:
-        # Register isolated user so vendor rules start clean
-        reg = client.post(
-            "/api/auth/register",
+        # Register isolated user via email OTP so vendor rules start clean
+        req = client.post(
+            "/api/auth/register/request-otp",
             json={
                 "email": "raju_shop_user@finai.local",
                 "full_name": "Raju Customer",
                 "password": "password123",
+            },
+        )
+        assert req.status_code == 200
+        reg = client.post(
+            "/api/auth/register/verify-otp",
+            json={
+                "challenge_token": req.json()["challenge_token"],
+                "code": sent_codes[-1],
             },
         )
         assert reg.status_code == 200
