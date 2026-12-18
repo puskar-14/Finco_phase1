@@ -489,38 +489,38 @@ export default function AuthView({ onAuthSuccess, theme, onToggleTheme }) {
               items—then track your AI Finance Score and exact safe borrowing limit.
             </p>
 
-            {/* Preview Ticker Card (Groww / Sahi aesthetic) */}
+            {/* Preview Card (Simple Summary) */}
             <div className="fin-card p-5 max-w-xl">
               <div className="flex items-center justify-between pb-3 mb-3 border-b border-[#F1F5F9] dark:border-[#1E293B]">
                 <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-                  Live Intelligence Snapshot
+                  Sample Summary
                 </span>
                 <span className="text-xs font-semibold text-[#00B386] flex items-center gap-1">
                   <CheckCircle2 className="w-3.5 h-3.5" />
-                  Smart Engine Active
+                  Auto-Sort Ready
                 </span>
               </div>
               <div className="grid grid-cols-3 gap-4">
                 <div>
-                  <div className="text-[11px] text-slate-500 dark:text-slate-400">AI Score</div>
+                  <div className="text-[11px] text-slate-500 dark:text-slate-400">Finance Score</div>
                   <div className="text-xl font-bold text-[#111827] dark:text-white tabular-nums mt-0.5">
                     86<span className="text-xs font-medium text-slate-400">/100</span>
                   </div>
-                  <div className="text-[11px] font-semibold text-[#00B386]">Grade A+</div>
+                  <div className="text-[11px] font-semibold text-[#00B386]">Strong</div>
                 </div>
                 <div>
                   <div className="text-[11px] text-slate-500 dark:text-slate-400">Monthly Saved</div>
                   <div className="text-xl font-bold text-[#00B386] tabular-nums mt-0.5">
-                    +52.4%
+                    52%
                   </div>
-                  <div className="text-[11px] text-slate-500">Surplus buffer</div>
+                  <div className="text-[11px] text-slate-500">Income saved</div>
                 </div>
                 <div>
                   <div className="text-[11px] text-slate-500 dark:text-slate-400">Safe Loan</div>
                   <div className="text-xl font-bold text-[#5367FF] tabular-nums mt-0.5">
                     Eligible
                   </div>
-                  <div className="text-[11px] text-slate-500">40% savings cap</div>
+                  <div className="text-[11px] text-slate-500">Affordable EMI</div>
                 </div>
               </div>
             </div>

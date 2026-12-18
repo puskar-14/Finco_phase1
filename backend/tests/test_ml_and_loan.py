@@ -36,7 +36,8 @@ def test_indian_upi_vendors_classification():
         ("PHONEPE-RAJ DHABA-rajdhaba@okaxis", "Raj Dhaba", "debit", "categorised", "Food"),
         ("UPI/482910/SHARMA TEA STALL & SAMOSA", "", "debit", "categorised", "Fast Food"),
         ("UPI-APNA DHABA FAMILY RESTAURANT", "Apna Dhaba", "debit", "categorised", "Food"),
-        ("UPI-RAMESH KIRANA STORE", "Ramesh Kirana Store", "debit", "categorised", "Food"),
+        ("UPI-RAMESH KIRANA STORE", "Ramesh Kirana Store", "debit", "categorised", "Groceries"),
+        ("BALAJI KIRANA & GENERAL STORE", "Balaji Kirana", "debit", "categorised", "Groceries"),
         ("UPI/BESCOM ELECTRICITY BILL", "BESCOM", "debit", "categorised", "Bills"),
         ("OLA AUTO RIDE KORAMANGALA", "Ola", "debit", "categorised", "Travel"),
         ("OYO ROOMS OVERNIGHT STAY", "OYO", "debit", "categorised", "Hotel"),
@@ -50,6 +51,65 @@ def test_indian_upi_vendors_classification():
         assert res["group_status"] == expected_group, f"Failed group for {desc}: {res}"
         if expected_cat:
             assert res["category"] == expected_cat, f"Failed category for {desc}: {res}"
+
+
+def test_brand_names_and_groceries_classification():
+    clf = TransactionMLClassifier(confidence_threshold=0.42)
+    clf.train()
+
+    brand_cases = [
+        ("UPI/FLIPKART PAYMENTS/ORDER 9123", "Flipkart", "Shopping"),
+        ("MYNTRA DESIGNS PVT LTD", "Myntra", "Shopping"),
+        ("AMAZON PAY INDIA ECOMMERCE", "Amazon", "Shopping"),
+        ("BLINKIT GROCERY DELIVERY", "Blinkit", "Groceries"),
+        ("ZEPTO INSTANT GROCERY", "Zepto", "Groceries"),
+        ("FLIPKART FRESH GROCERY ORDER", "Flipkart Fresh", "Groceries"),
+        ("AMAZON FRESH GROCERIES", "Amazon Fresh", "Groceries"),
+        ("SWIGGY INSTAMART ORDER", "Swiggy Instamart", "Groceries"),
+        ("ZOMATO ONLINE FOOD ORDER", "Zomato", "Food"),
+        ("SWIGGY FOOD DELIVERY", "Swiggy", "Food"),
+        ("RAPIDO BIKE TAXI RIDE", "Rapido", "Travel"),
+        ("UBER INDIA TRIP", "Uber", "Travel"),
+        ("OLA CABS RIDE", "Ola", "Travel"),
+        ("BHARAT PETROLEUM FUEL STATION", "Bharat Petroleum", "Travel"),
+        ("HINDUSTAN PETROLEUM PETROL PUMP", "Hindustan Petroleum", "Travel"),
+        ("INDIAN OIL FUEL REFILL", "Indian Oil", "Travel"),
+    ]
+
+    for desc, merch, expected_cat in brand_cases:
+        res = clf.predict(description=desc, merchant=merch, amount=250.0, tx_type="debit")
+        assert res["group_status"] == "categorised", f"Expected categorised for {desc}: {res}"
+        assert res["category"] == expected_cat, f"Expected {expected_cat} for {desc}: {res}"
+
+
+def test_trade_and_entertainment_otts_classification():
+    clf = TransactionMLClassifier(confidence_threshold=0.42)
+    clf.train()
+
+    cases = [
+        ("UPI/GROWW STOCKS & MUTUAL FUNDS", "Groww", "Trade"),
+        ("NEXTBILLION TECHNOLOGY GROWW SIP", "Groww", "Trade"),
+        ("ZERODHA BROKING KITE FUNDS", "Zerodha", "Trade"),
+        ("UPSTOX SECURITIES TRADING", "Upstox", "Trade"),
+        ("ANGEL ONE STOCK BROKERAGE", "Angel One", "Trade"),
+        ("DHAN EQUITY TRADING", "Dhan", "Trade"),
+        ("UPI/DR/509804/KukuFM", "KukuFM", "Entertainment"),
+        ("DISNEY HOTSTAR SUBSCRIPTION", "Hotstar", "Entertainment"),
+        ("JIOHOTSTAR ANNUAL PLAN", "JioHotstar", "Entertainment"),
+        ("ZEE5 PREMIUM OTT PLAN", "Zee5", "Entertainment"),
+        ("AMAZON PRIME VIDEO SUBSCRIPTION", "Amazon Prime", "Entertainment"),
+        ("PRIME VIDEO MEMBERSHIP", "Prime", "Entertainment"),
+        ("NETFLIX INDIA STREAMING", "Netflix", "Entertainment"),
+        ("SPOTIFY PREMIUM PLAN", "Spotify", "Entertainment"),
+        # Ensure Amazon shopping and Amazon Fresh groceries still classify cleanly
+        ("AMAZON PAY INDIA ECOMMERCE", "Amazon", "Shopping"),
+        ("AMAZON FRESH GROCERIES", "Amazon Fresh", "Groceries"),
+    ]
+
+    for desc, merch, expected_cat in cases:
+        res = clf.predict(description=desc, merchant=merch, amount=199.0, tx_type="debit")
+        assert res["group_status"] == "categorised", f"Expected categorised for {desc}: {res}"
+        assert res["category"] == expected_cat, f"Expected {expected_cat} for {desc}: {res}"
 
 
 def test_loan_recommendation_logic():

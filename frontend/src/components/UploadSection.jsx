@@ -27,7 +27,11 @@ const PIPELINE_STAGES = [
 
 const CATEGORIZE_CHIPS = [
   'Food',
+  'Groceries',
+  'Shopping',
   'Travel',
+  'Trade',
+  'Entertainment',
   'Hotel',
   'Fast Food',
   'Bills',

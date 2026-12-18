@@ -257,7 +257,7 @@ export default function Dashboard({
           </div>
           <div className="pt-1.5 border-t border-[#F1F5F9] dark:border-[#1E293B] flex items-center justify-between gap-2 text-xs">
             <span className="text-slate-500 dark:text-slate-400">
-              Avg Monthly ({sav.months_count || 0} mo)
+              Avg Monthly Income ({sav.months_count || 0} mo)
             </span>
             <span className="font-bold text-slate-800 dark:text-slate-200 tabular-nums">
               {formatMoney(sav.avg_monthly_income ?? sav.monthly_income ?? 0, currency)}
@@ -268,7 +268,7 @@ export default function Dashboard({
         <div className="xl:px-4">
           <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
             <TrendingDown className="w-3.5 h-3.5 text-rose-500" />
-            Monthly Spending
+            Avg Monthly Spending
           </p>
           <p className="mt-1 text-2xl font-bold tabular-nums text-slate-900 dark:text-white">
             {formatMoney(sav.monthly_expense || 0, currency)}

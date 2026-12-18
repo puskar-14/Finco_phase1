@@ -325,3 +325,113 @@ def test_real_indian_bank_remarks_withdraw_deposit_schema():
         assert sorted(t["amount"] for t in debits) == [13.0, 1206.0]
         assert sorted(t["amount"] for t in credits) == [20.0, 1424.7]
         assert any(t["tx_date"] == "2025-04-17" for t in credits)
+
+
+def test_value_date_column_and_indian_pdf_formats_upload():
+    with TestClient(app) as client:
+        headers = _login_user(client)
+        assert client.delete("/api/transactions/reset/all", headers=headers).status_code == 200
+
+        # 1. Statement containing BOTH Txn Date and Value Date (Value Date must not be picked as 'value' amount col)
+        bank_xlsx = _make_xlsx_bytes(
+            [
+                {
+                    "Txn Date": "04/04/2025",
+                    "Value Date": "04/04/2025",
+                    "Description": "UPI/DR/509804/KukuFM",
+                    "Ref No": "S49460750",
+                    "Debit": "2.00",
+                    "Credit": "-",
+                    "Balance": "7.70",
+                },
+                {
+                    "Txn Date": "11/04/2025",
+                    "Value Date": "11/04/2025",
+                    "Description": "SALARY CREDIT",
+                    "Ref No": "S59122432",
+                    "Debit": "-",
+                    "Credit": "25,000.00",
+                    "Balance": "25,007.70",
+                },
+            ]
+        )
+        r1 = client.post(
+            "/api/transactions/upload?mode=replace",
+            headers=headers,
+            files={
+                "file": (
+                    "sbi_value_date.xlsx",
+                    bank_xlsx,
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                )
+            },
+        )
+        assert r1.status_code == 200
+        assert r1.json()["total_processed"] == 2
+
+        # 2. PDF with DD-Mon-YYYY dates, wrapped multiline description, split Withdraw/Deposit '-', and (Dr)/(Cr)
+        pdf_bytes = _make_simple_pdf_bytes(
+            [
+                "Account Statement",
+                "04-Apr-2025 Ms Sweeta Rani - 20.00 22.70",
+                "08-Apr-2025 UPI/DR/509804/KukuFM",
+                "YESB/002261100000025 199.00 - 15.00",
+                "11-Apr-2025 Swiggy Instamart Rs. 450.50 (Dr)",
+            ]
+        )
+        r2 = client.post(
+            "/api/transactions/upload?mode=replace",
+            headers=headers,
+            files={"file": ("hdfc_statement.pdf", pdf_bytes, "application/pdf")},
+        )
+        assert r2.status_code == 200
+        assert r2.json()["total_processed"] == 3
+        items = r2.json()["transactions"]
+        credits = [t for t in items if t["tx_type"] == "credit"]
+        debits = [t for t in items if t["tx_type"] == "debit"]
+        assert [t["amount"] for t in credits] == [20.0]
+        assert sorted(t["amount"] for t in debits) == [199.0, 450.5]
+
+
+def test_hdfc_multisheet_value_dt_and_banner_excel_upload():
+    buf = io.BytesIO()
+    with pd.ExcelWriter(buf) as writer:
+        # Sheet 0: Account overview banner (no transaction table)
+        pd.DataFrame(
+            [
+                ["Account Holder", "Puskar"],
+                ["Account Number", "XXXX1234"],
+                ["Statement Period", "Apr 2025"],
+            ]
+        ).to_excel(writer, sheet_name="Summary", index=False, header=False)
+
+        # Sheet 1: Real HDFC-style layout with metadata, Value Dt, separator row, and Withdrawal Amt. / Deposit Amt.
+        pd.DataFrame(
+            [
+                ["Statement Date: 01/05/2025", "Customer Details", "Account Value: 50000", None, None, None, None],
+                ["Date", "Narration", "Chq./Ref.No.", "Value Dt", "Withdrawal Amt.", "Deposit Amt.", "Closing Balance"],
+                ["********", "************************", "****", "********", "****", "****", "****"],
+                ["04/04/25", "UPI-SWIGGY-12345", "S38297700", "04/04/25", "320.00", None, "9680.00"],
+                ["10/04/25", "NEFT CR-SALARY", "S55948495", "10/04/25", None, "42,500.00", "52180.00"],
+            ]
+        ).to_excel(writer, sheet_name="Transactions", index=False, header=False)
+
+    with TestClient(app) as client:
+        headers = _login_user(client)
+        assert client.delete("/api/transactions/reset/all", headers=headers).status_code == 200
+        res = client.post(
+            "/api/transactions/upload?mode=replace",
+            headers=headers,
+            files={
+                "file": (
+                    "hdfc_multisheet.xlsx",
+                    buf.getvalue(),
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                )
+            },
+        )
+        assert res.status_code == 200
+        assert res.json()["total_processed"] == 2
+        txs = res.json()["transactions"]
+        assert any(t["tx_type"] == "debit" and t["amount"] == 320.0 and t["tx_date"] == "2025-04-04" for t in txs)
+        assert any(t["tx_type"] == "credit" and t["amount"] == 42500.0 and t["tx_date"] == "2025-04-10" for t in txs)

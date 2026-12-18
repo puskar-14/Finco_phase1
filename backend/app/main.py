@@ -5,6 +5,8 @@ import math
 import os
 import sqlite3
 import tempfile
+import threading
+import time
 from collections import Counter
 from contextlib import asynccontextmanager
 from datetime import date, datetime, timedelta, timezone
@@ -556,19 +558,20 @@ def _clean_numeric_series(series: pd.Series) -> pd.Series:
     cleaned = (
         series.fillna("0")
         .astype(str)
+        .str.replace(r"[\r\n]+", " ", regex=True)
         .str.replace(",", "", regex=False)
         .str.replace("$", "", regex=False)
         .str.replace("₹", "", regex=False)
         .str.replace("€", "", regex=False)
         .str.replace("£", "", regex=False)
         .str.replace(r"(?i)\b(?:rs\.?|inr|usd)\b", "", regex=True)
-        .str.replace(r"(?i)\s*(?:dr\.?|cr\.?)\s*$", "", regex=True)
+        .str.replace(r"(?i)\s*\(?(?:dr\.?|cr\.?|debit|credit)\)?\s*$", "", regex=True)
         .str.replace(r"^\((.+)\)$", r"-\1", regex=True)
         .str.replace("—", "0", regex=False)
         .str.replace("–", "0", regex=False)
         .str.strip()
     )
-    cleaned = cleaned.replace({"": "0", "nan": "0", "NaN": "0", "None": "0", "-": "0", "--": "0"})
+    cleaned = cleaned.replace({"": "0", "nan": "0", "NaN": "0", "None": "0", "-": "0", "--": "0", "nil": "0", "NIL": "0", "Nil": "0"})
     return pd.to_numeric(cleaned, errors="coerce")
 
 
@@ -731,6 +734,13 @@ def _ingest_dataframe(
             "date",
         ],
     )
+    non_date_amt_cols = [
+        c
+        for c in non_balance_cols
+        if c != date_col
+        and not any(tok in _norm_header(c) for tok in ("date", "time", "ref", "cheque", "chq", "utr"))
+        and "dt" not in _norm_header(c).split()
+    ]
     time_col = _detect_col(
         [c for c in cols if c != date_col],
         ["tx_time", "transaction_time", "txn_time", "tran_time", "time"],
@@ -756,12 +766,8 @@ def _ingest_dataframe(
             "beneficiary",
         ],
     )
-    amount_col = _detect_col(
-        non_balance_cols,
-        ["transaction_amount", "txn_amount", "tx_amount", "amount", "amt", "value"],
-    )
     debit_col = _detect_col(
-        [c for c in non_balance_cols if "type" not in _norm_header(c)],
+        [c for c in non_date_amt_cols if "type" not in _norm_header(c)],
         [
             "debit_inr",
             "debit_amount",
@@ -778,7 +784,7 @@ def _ingest_dataframe(
         ],
     )
     credit_col = _detect_col(
-        [c for c in non_balance_cols if "type" not in _norm_header(c)],
+        [c for c in non_date_amt_cols if "type" not in _norm_header(c)],
         [
             "credit_inr",
             "credit_amount",
@@ -792,6 +798,21 @@ def _ingest_dataframe(
             "inflow",
             "cr",
         ],
+    )
+    single_amt_cols = [
+        c
+        for c in non_date_amt_cols
+        if c != debit_col
+        and c != credit_col
+        and not any(
+            tok in _norm_header(c).split()
+            for tok in ("debit", "credit", "withdrawal", "withdraw", "deposit", "outflow", "inflow", "dr", "cr")
+        )
+    ]
+    amount_col = _detect_col(
+        single_amt_cols,
+        ["transaction_amount", "txn_amount", "tx_amount", "amount", "amt"]
+        + ([] if (debit_col or credit_col) else ["value"]),
     )
     type_col = _detect_col(
         cols, ["transaction_type", "tx_type", "dr_cr", "credit_debit", "direction", "type"]
@@ -828,20 +849,38 @@ def _ingest_dataframe(
         statuses = df[status_col].fillna("").astype(str).str.strip().str.upper()
         valid_mask = valid_mask & (~statuses.isin(["FAILED", "CANCELLED", "CANCELED", "DECLINED", "REVERSED"]))
 
-    raw_date_strs = df[date_col].fillna("").astype(str).str.strip()
+    raw_date_strs = df[date_col].fillna("").astype(str).str.replace(r"[\r\n]+", " ", regex=True).str.strip()
     sample_dates = raw_date_strs[valid_mask].head(50)
     use_dayfirst = bool(sample_dates.str.match(r"^\d{1,2}[-/]\d{1,2}[-/]\d{2,4}").any())
-    parsed_dates = pd.to_datetime(df[date_col], errors="coerce", dayfirst=use_dayfirst)
+    # Handle numeric Excel serial dates (e.g., 45751) if present
+    numeric_serials = pd.to_numeric(raw_date_strs, errors="coerce")
+    serial_mask = numeric_serials.notna() & (numeric_serials >= 25000) & (numeric_serials <= 75000)
+    try:
+        parsed_dates = pd.to_datetime(raw_date_strs, format="mixed", errors="coerce", dayfirst=use_dayfirst)
+    except (TypeError, ValueError):
+        parsed_dates = pd.to_datetime(raw_date_strs, errors="coerce", dayfirst=use_dayfirst)
+    if serial_mask.any():
+        serial_dates = pd.to_datetime(numeric_serials[serial_mask], unit="D", origin="1899-12-30", errors="coerce")
+        parsed_dates = parsed_dates.where(~serial_mask, serial_dates)
 
     split_types: Optional[List[str]] = None
-    if amount_col:
-        parsed_amts = _clean_numeric_series(df[amount_col])
-    else:
+    if has_split_amounts:
         debit_vals = _clean_numeric_series(df[debit_col]).fillna(0.0) if debit_col else pd.Series(0.0, index=df.index)
         credit_vals = _clean_numeric_series(df[credit_col]).fillna(0.0) if credit_col else pd.Series(0.0, index=df.index)
-        parsed_amts = debit_vals.where(debit_vals > 0, credit_vals)
-        split_types_series = pd.Series("debit", index=df.index)
-        split_types_series = split_types_series.where(credit_vals <= 0, "credit")
+        split_amts = debit_vals.where(debit_vals > 0, credit_vals)
+        split_types_series = pd.Series("debit", index=df.index).where(credit_vals <= 0, "credit")
+    if amount_col and has_split_amounts:
+        direct_amts = _clean_numeric_series(df[amount_col])
+        use_direct = direct_amts.notna() & (direct_amts != 0)
+        parsed_amts = direct_amts.where(use_direct, split_amts)
+        # Preserve split credit/debit row types when falling back row-by-row
+        row_split_flags = ~use_direct
+    elif amount_col:
+        parsed_amts = _clean_numeric_series(df[amount_col])
+        row_split_flags = None
+    else:
+        parsed_amts = split_amts
+        row_split_flags = None
 
     # Ignore trailing summary/footer rows that lack a valid date or numeric amount
     valid_mask = valid_mask & parsed_dates.notna() & parsed_amts.notna() & (parsed_amts != 0)
@@ -856,6 +895,17 @@ def _ingest_dataframe(
     sub_amts = parsed_amts[valid_mask].tolist()
     if not amount_col:
         split_types = split_types_series[valid_mask].tolist()
+    elif row_split_flags is not None and row_split_flags[valid_mask].any():
+        fallback_types = split_types_series[valid_mask].tolist()
+        direct_types = (
+            df.loc[valid_mask, type_col].fillna("").astype(str).str.strip().str.lower().tolist()
+            if type_col
+            else [""] * len(sub_amts)
+        )
+        split_types = [
+            fallback_types[idx] if is_split else (direct_types[idx] or "debit")
+            for idx, is_split in enumerate(row_split_flags[valid_mask].tolist())
+        ]
 
     # Extract transaction time from dedicated time column or embedded timestamp in date column
     if time_col:
@@ -1265,22 +1315,41 @@ def _quick_refresh_ml_from_feedback(db: Session) -> None:
     classifier.train(categories, feedback_txs, compute_cv=False)
 
 
+_ml_refresh_lock = threading.Lock()
+_last_ml_refresh_ts = 0.0
+
+
 def _quick_refresh_ml_background() -> None:
-    """Run incremental ML refresh safely in a fresh DB session after response returns."""
-    bg_db = SessionLocal()
+    """Run incremental ML refresh safely with lock + debounce to prevent CPU/RAM spikes."""
+    global _last_ml_refresh_ts
+    if not _ml_refresh_lock.acquire(blocking=False):
+        return
     try:
-        _quick_refresh_ml_from_feedback(bg_db)
+        now = time.monotonic()
+        if now - _last_ml_refresh_ts < 8.0:
+            return
+        bg_db = SessionLocal()
+        try:
+            _quick_refresh_ml_from_feedback(bg_db)
+            _last_ml_refresh_ts = time.monotonic()
+        finally:
+            bg_db.close()
     except Exception:
         pass
     finally:
-        bg_db.close()
+        _ml_refresh_lock.release()
 
 
 # -------------------- Routes: Health & Auth --------------------
 
-@app.get("/api/health")
-def health_check():
+@app.api_route("/api/health", methods=["GET", "HEAD"])
+async def health_check():
     return {"status": "ok", "model": classifier.get_info()}
+
+
+@app.api_route("/api/ping", methods=["GET", "HEAD"])
+async def ping_check():
+    return Response(content="ok", media_type="text/plain")
 
 
 def _finalize_verified_signup(db: Session, challenge_token: str, code: str) -> dict:

@@ -7,22 +7,29 @@ from .ml_classifier import classifier, sync_model_metadata
 DEFAULT_CATEGORIES = [
     {
         "name": "Food",
-        "description": "Groceries, dhabas, tiffin, kirana, supermarkets, restaurants, cafes",
-        "keywords": "grocery,supermarket,whole foods,trader joe,restaurant,cafe,coffee,bakery,produce,bistro,dhaba,kirana,dmart,blinkit,zepto,udupi,tiffin,mess,haldiram,bikanervala,biryani",
+        "description": "Restaurants, food delivery apps (Zomato, Swiggy), dhabas, tiffin, cafes",
+        "keywords": "zomato,swiggy,eatclub,box8,faasos,behrouz,chaayos,restaurant,cafe,coffee,bakery,bistro,dhaba,udupi,tiffin,mess,haldiram,bikanervala,biryani,cafe coffee day,third wave coffee",
         "is_essential": True,
         "color": "#10b981",
     },
     {
+        "name": "Groceries",
+        "description": "Quick-commerce groceries, kirana stores, supermarkets, fresh vegetables, dairy & ration",
+        "keywords": "kirana,kirana store,general store,provision store,blinkit,zepto,flipkart fresh,flipkart grocery,amazon fresh,amazon pantry,swiggy instamart,instamart,bigbasket,bbnow,jiomart,dmart,reliance fresh,more supermarket,spencer,milkbasket,country delight,licious,freshtohome,grofers,dunzo daily",
+        "is_essential": True,
+        "color": "#16a34a",
+    },
+    {
         "name": "Fast Food",
-        "description": "Fast food centers, pan stalls, street snacks, burgers, pizza, chai tapri",
-        "keywords": "mcdonald,kfc,burger king,domino,pizza hut,subway,chipotle,taco bell,wendy,popeyes,fries,pan stall,paan stall,pan shop,fast food center,fast food,momos,chaat,samosa,vada pav,chai tapri,tea stall,zomato,swiggy,rolls,shawarma",
+        "description": "Fast food centers, QSR burgers/pizza, pan stalls, street snacks, chai tapri",
+        "keywords": "mcdonald,kfc,burger king,domino,pizza hut,subway,chipotle,taco bell,wendy,popeyes,fries,pan stall,paan stall,pan shop,fast food center,fast food,momos,chaat,samosa,vada pav,chai tapri,tea stall,rolls,shawarma",
         "is_essential": False,
         "color": "#f97316",
     },
     {
         "name": "Travel",
-        "description": "Flights, trains, metro, rideshare, cabs, auto, fuel, tolls",
-        "keywords": "uber,lyft,ola,rapido,namma yatri,auto,flight,airline,delta,amtrak,irctc,redbus,train,metro,dmrc,bus,fuel,petrol,indian oil,hpcl,fastag,parking,toll",
+        "description": "Ride apps (Uber, Ola, Rapido), flights, trains, metro, petrol pumps & fuel, tolls",
+        "keywords": "uber,lyft,ola,rapido,namma yatri,blusmart,indrive,auto,flight,airline,delta,amtrak,irctc,redbus,abhibus,makemytrip,ixigo,indigo,air india,akasa,train,metro,dmrc,bus,fuel,petrol,diesel,bharat petroleum,bpcl,hindustan petroleum,hpcl,indian oil,iocl,jio-bp,nayara,shell,fastag,parking,toll",
         "is_essential": True,
         "color": "#3b82f6",
     },
@@ -35,8 +42,8 @@ DEFAULT_CATEGORIES = [
     },
     {
         "name": "Bills",
-        "description": "Electricity, water, gas, internet, mobile recharge, DTH, subscriptions",
-        "keywords": "electricity,bescom,tata power,msedcl,bses,power,water,internet,jio fiber,airtel,broadband,wifi,mobile,recharge,indane,hp gas,bharat gas,netflix,spotify,hotstar,insurance,utility",
+        "description": "Electricity, water, gas, internet, mobile recharge, DTH, utility bills",
+        "keywords": "electricity,bescom,tata power,msedcl,bses,power,water,internet,jio fiber,airtel,broadband,wifi,mobile,recharge,indane,hp gas,bharat gas,insurance,utility,dth,tata play",
         "is_essential": True,
         "color": "#06b6d4",
     },
@@ -56,8 +63,8 @@ DEFAULT_CATEGORIES = [
     },
     {
         "name": "Shopping",
-        "description": "Online retail, clothing, electronics, home goods",
-        "keywords": "amazon,walmart,target,flipkart,myntra,ajio,meesho,croma,nykaa,decathlon,apple store,clothing,shoes,mall,ikea",
+        "description": "Online retail, fashion, electronics, home goods (Flipkart, Myntra, Amazon)",
+        "keywords": "amazon,walmart,target,flipkart,myntra,ajio,meesho,nykaa,tata cliq,snapdeal,croma,reliance digital,vijay sales,decathlon,zudio,westside,max fashion,pantaloons,lenskart,firstcry,boat,apple store,clothing,shoes,mall,ikea",
         "is_essential": False,
         "color": "#eab308",
     },
@@ -70,10 +77,17 @@ DEFAULT_CATEGORIES = [
     },
     {
         "name": "Entertainment",
-        "description": "Movies, multiplex, concerts, gaming, events, leisure",
-        "keywords": "movie,cinema,pvr,inox,bookmyshow,amc,concert,steam,playstation,game,bowling,wonderla,theme park",
+        "description": "OTT & audio apps (KukuFM, Hotstar, Zee5, Prime, Netflix), movies, concerts, gaming",
+        "keywords": "kukufm,kuku fm,hotstar,disney hotstar,jiohotstar,zee5,zee 5,prime,amazon prime,prime video,netflix,sonyliv,sony liv,jiocinema,jio cinema,hoichoi,aha,spotify,gaana,jiosaavn,wynk,pocket fm,audible,youtube premium,apple tv,movie,cinema,pvr,inox,bookmyshow,amc,concert,steam,playstation,game,bowling,wonderla,theme park",
         "is_essential": False,
         "color": "#a855f7",
+    },
+    {
+        "name": "Trade",
+        "description": "Stock trading, mutual funds, SIP & brokerage (Groww, Zerodha, Upstox, Angel One, Dhan)",
+        "keywords": "groww,nextbillion,zerodha,kite,coin,upstox,angel one,angelone,dhan,indmoney,paytm money,5paisa,motilal oswal,hdfc securities,icici direct,sbi securities,sharekhan,kuvera,et money,smallcase,mutual fund,sip,demat,brokerage,trading,nse,bse,cdsl,nsdl,ipo,stocks",
+        "is_essential": False,
+        "color": "#0ea5e9",
     },
     {
         "name": "Income",
@@ -85,6 +99,13 @@ DEFAULT_CATEGORIES = [
 ]
 
 
+MIGRATED_KEYWORDS = {
+    "Food": {"blinkit", "zepto", "dmart", "instamart", "grocery", "kirana"},
+    "Fast Food": {"zomato", "swiggy"},
+    "Bills": {"netflix", "spotify", "hotstar"},
+}
+
+
 def seed_database(db: Session) -> None:
     # Seed or refresh default category keywords
     existing_by_name = {c.name: c for c in db.query(Category).all()}
@@ -93,8 +114,13 @@ def seed_database(db: Session) -> None:
         if not existing:
             db.add(Category(**cat_data))
         else:
-            # Merge any new default keywords without wiping admin-added custom ones
-            cur_kws = [k.strip() for k in (existing.keywords or "").split(",") if k.strip()]
+            # Prune keywords migrated to more specific categories and merge new defaults
+            pruned = MIGRATED_KEYWORDS.get(cat_data["name"], set())
+            cur_kws = [
+                k.strip()
+                for k in (existing.keywords or "").split(",")
+                if k.strip() and k.strip().lower() not in pruned
+            ]
             cur_set = {k.lower() for k in cur_kws}
             for kw in cat_data["keywords"].split(","):
                 kw_clean = kw.strip()

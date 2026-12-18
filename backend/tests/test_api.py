@@ -285,3 +285,10 @@ def test_split_debit_credit_columns_and_footer_statement_upload():
         assert txs[2]["category"] == "Fast Food"
 
         client.delete("/api/transactions/reset/all", headers=headers)
+
+
+def test_health_and_ping_support_get_and_head():
+    with TestClient(app) as client:
+        for path in ("/api/health", "/api/ping"):
+            assert client.get(path).status_code == 200
+            assert client.head(path).status_code == 200
