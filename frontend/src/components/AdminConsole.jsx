@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { parseUtcDate } from '../utils/date';
 import {
   BrainCircuit,
   CheckCircle2,
@@ -555,7 +556,7 @@ export default function AdminConsole({
                       From <strong className="text-slate-700 dark:text-slate-200">{item.name}</strong>{' '}
                       ({item.email})
                       {item.created_at
-                        ? ` · ${new Date(item.created_at).toLocaleString()}`
+                        ? ` · ${parseUtcDate(item.created_at)?.toLocaleString() || ''}`
                         : ''}
                     </div>
 

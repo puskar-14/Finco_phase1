@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { parseUtcDate } from '../utils/date';
 import {
   AlertTriangle,
   Check,
@@ -953,7 +954,7 @@ export default function ProfileModal({
                               {snap.reason === 'upload_replace' ? 'Before Start Fresh' : 'Before Reset'}
                             </span>
                             <div className="text-[11px] text-slate-400">
-                              {snap.created_at ? new Date(snap.created_at).toLocaleString() : ''}
+                              {snap.created_at ? parseUtcDate(snap.created_at)?.toLocaleString() || '' : ''}
                             </div>
                           </div>
                           <button

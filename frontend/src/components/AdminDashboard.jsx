@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { parseUtcDate } from '../utils/date';
 import {
   Activity,
   ArrowRight,
@@ -157,7 +158,7 @@ export default function AdminDashboard({
               </div>
               <div className="mt-0.5 font-bold text-[#111827] dark:text-white">
                 {user?.created_at
-                  ? new Date(user.created_at).toLocaleDateString(undefined, { month: 'short', year: 'numeric' })
+                  ? parseUtcDate(user.created_at)?.toLocaleDateString(undefined, { month: 'short', year: 'numeric' }) || 'Active'
                   : 'Active'}
               </div>
             </div>
@@ -338,7 +339,7 @@ export default function AdminDashboard({
                     </div>
                     <div className="text-[11px] text-slate-500 dark:text-slate-400">
                       User #{b.user_id}
-                      {b.created_at ? ` · ${new Date(b.created_at).toLocaleDateString()}` : ''}
+                      {b.created_at ? ` · ${parseUtcDate(b.created_at)?.toLocaleDateString() || ''}` : ''}
                     </div>
                   </div>
                   <div className="text-right shrink-0 tabular-nums">

@@ -314,6 +314,15 @@ class ChatAskRequest(BaseModel):
 
 # -------------------- Helpers --------------------
 
+def _iso_utc(dt: Optional[datetime]) -> Optional[str]:
+    """Serialize naive/aware datetimes as explicit UTC ISO-8601 strings."""
+    if dt is None:
+        return None
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=timezone.utc)
+    return dt.isoformat()
+
+
 def _serialize_user(user: User) -> dict:
     return {
         "id": user.id,
@@ -328,7 +337,7 @@ def _serialize_user(user: User) -> dict:
         "two_factor_enabled": bool(getattr(user, "two_factor_enabled", False)),
         "token_version": int(getattr(user, "token_version", 1) or 1),
         "is_active": user.is_active,
-        "created_at": user.created_at.isoformat() if user.created_at else None,
+        "created_at": _iso_utc(user.created_at),
     }
 
 
@@ -477,7 +486,7 @@ def _serialize_notification(n: Notification) -> dict:
         "message": n.message,
         "target_tab": n.target_tab,
         "is_read": bool(n.is_read),
-        "created_at": n.created_at.isoformat() if n.created_at else None,
+        "created_at": _iso_utc(n.created_at),
     }
 
 
@@ -2676,7 +2685,7 @@ def admin_overview(
                 "total_rows": b.total_rows,
                 "categorised_count": b.categorised_count,
                 "uncategorised_count": b.uncategorised_count,
-                "created_at": b.created_at.isoformat() if b.created_at else None,
+                "created_at": _iso_utc(b.created_at),
             }
             for b in batches
         ],
@@ -2872,7 +2881,7 @@ def admin_ml_status(
                 "user_feedback_samples": h.user_feedback_samples,
                 "confidence_threshold": h.confidence_threshold,
                 "categories": json.loads(h.categories_json or "[]"),
-                "trained_at": h.trained_at.isoformat() if h.trained_at else None,
+                "trained_at": _iso_utc(h.trained_at),
             }
             for h in history
         ],
@@ -3082,7 +3091,7 @@ def _serialize_goal(
         "gateway_mandate_status": goal.gateway_mandate_status or "none",
         "is_unlocked": is_unlocked,
         "status": goal.status,
-        "created_at": goal.created_at.isoformat() if goal.created_at else None,
+        "created_at": _iso_utc(goal.created_at),
         "breakdown": breakdown,
         "ledger": [
             {
@@ -3092,7 +3101,7 @@ def _serialize_goal(
                 "payment_method": getattr(entry, "payment_method", "manual") or "manual",
                 "payment_ref": getattr(entry, "payment_ref", "") or "",
                 "note": entry.note,
-                "created_at": entry.created_at.isoformat() if entry.created_at else None,
+                "created_at": _iso_utc(entry.created_at),
             }
             for entry in (goal.ledger_entries or [])[:15]
         ],
@@ -3104,8 +3113,8 @@ def _serialize_goal(
                 "status": req.status,
                 "note": req.note,
                 "admin_note": req.admin_note,
-                "created_at": req.created_at.isoformat() if req.created_at else None,
-                "reviewed_at": req.reviewed_at.isoformat() if req.reviewed_at else None,
+                "created_at": _iso_utc(req.created_at),
+                "reviewed_at": _iso_utc(req.reviewed_at),
             }
             for req in (goal.payment_requests or [])[:15]
         ],
@@ -3648,7 +3657,7 @@ def _serialize_chat_message(msg: ChatMessage) -> dict:
         "mode": msg.mode,
         "model": msg.model,
         "retrieved_sources": sources,
-        "created_at": msg.created_at.isoformat() if msg.created_at else None,
+        "created_at": _iso_utc(msg.created_at),
     }
 
 
@@ -4021,8 +4030,8 @@ def _serialize_admin_payment_request(
         "note": req.note,
         "status": req.status,
         "admin_note": req.admin_note,
-        "created_at": req.created_at.isoformat() if req.created_at else None,
-        "reviewed_at": req.reviewed_at.isoformat() if req.reviewed_at else None,
+        "created_at": _iso_utc(req.created_at),
+        "reviewed_at": _iso_utc(req.reviewed_at),
     }
 
 
@@ -4446,7 +4455,7 @@ def list_backup_snapshots(
                 "id": s.id,
                 "reason": s.reason,
                 "row_count": s.row_count,
-                "created_at": s.created_at.isoformat() if s.created_at else None,
+                "created_at": _iso_utc(s.created_at),
             }
             for s in snaps
         ]
@@ -4892,7 +4901,7 @@ def download_super_admin_platform_backup(
                 "amount": r.amount,
                 "utr": r.utr,
                 "status": r.status,
-                "created_at": r.created_at.isoformat() if r.created_at else None,
+                "created_at": _iso_utc(r.created_at),
             }
             for r in pay_reqs
         ],
@@ -4905,7 +4914,7 @@ def download_super_admin_platform_backup(
                 "category": s.category,
                 "subject": s.subject,
                 "status": s.status,
-                "created_at": s.created_at.isoformat() if s.created_at else None,
+                "created_at": _iso_utc(s.created_at),
             }
             for s in inquiries
         ],
@@ -4984,8 +4993,8 @@ def _serialize_support_inquiry(
         "status": inq.status,
         "admin_reply": inq.admin_reply or "",
         "reviewed_by": inq.reviewed_by,
-        "reviewed_at": inq.reviewed_at.isoformat() if inq.reviewed_at else None,
-        "created_at": inq.created_at.isoformat() if inq.created_at else None,
+        "reviewed_at": _iso_utc(inq.reviewed_at),
+        "created_at": _iso_utc(inq.created_at),
     }
 
 

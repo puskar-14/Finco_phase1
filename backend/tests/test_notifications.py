@@ -293,3 +293,12 @@ def test_strict_user_and_admin_notification_separation(monkeypatch):
             and n["kind"] not in ("goal_reminder", "profile_update", "statement_upload", "inquiry_update")
             for n in a_items
         )
+
+        # Verify all notification & user timestamps carry an explicit UTC offset
+        for n in u1_items + a_items:
+            ts = n["created_at"]
+            assert ts and (ts.endswith("Z") or ts.endswith("+00:00")), f"Missing UTC offset in {ts}"
+        me_res = client.get("/api/auth/me", headers=user1_headers)
+        assert me_res.status_code == 200
+        me_ts = me_res.json()["created_at"]
+        assert me_ts and (me_ts.endswith("Z") or me_ts.endswith("+00:00"))

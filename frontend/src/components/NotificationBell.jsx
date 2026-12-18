@@ -15,6 +15,8 @@ import {
   X,
 } from 'lucide-react';
 
+import { parseUtcDate } from '../utils/date';
+
 function notificationIcon(kind) {
   switch (kind) {
     case 'goal_completed':
@@ -39,9 +41,8 @@ function notificationIcon(kind) {
 }
 
 function formatTimeAgo(isoStr) {
-  if (!isoStr) return '';
-  const dt = new Date(isoStr);
-  if (Number.isNaN(dt.getTime())) return '';
+  const dt = parseUtcDate(isoStr);
+  if (!dt) return '';
   const diffSec = Math.max(0, Math.floor((Date.now() - dt.getTime()) / 1000));
   if (diffSec < 60) return 'Just now';
   const diffMin = Math.floor(diffSec / 60);

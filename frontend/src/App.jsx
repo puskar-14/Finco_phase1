@@ -162,9 +162,11 @@ export default function App() {
   }, [currency]);
 
   const fetchNotifications = useCallback(async (showToastOnNew = false) => {
-    if (!getToken()) return;
+    const reqToken = getToken();
+    if (!reqToken) return;
     try {
       const res = await api.getNotifications(40);
+      if (getToken() !== reqToken) return;
       setNotificationsData(res);
       const newestUnread = (res?.items || []).find((n) => !n.is_read);
       if (newestUnread) {
@@ -188,7 +190,8 @@ export default function App() {
 
   const loadWorkspace = useCallback(
     async (overrideParams = null) => {
-      if (!getToken()) return;
+      const reqToken = getToken();
+      if (!reqToken) return;
       const effectiveParams = overrideParams && typeof overrideParams === 'object' ? overrideParams : txParams;
       setLoadingData(true);
       try {
@@ -199,6 +202,7 @@ export default function App() {
           api.getGoals({ currency }).catch(() => null),
           api.getNotifications(40).catch(() => null),
         ]);
+        if (getToken() !== reqToken) return;
         setCategories(cats);
         setTransactionsData(txs);
         setDashboard(dash);
@@ -303,9 +307,7 @@ export default function App() {
     setTransactionsData(txs);
   }
 
-  function handleLogout() {
-    setToken(null);
-    localStorage.removeItem('finco_cached_user');
+  function resetLocalSessionState() {
     setUser(null);
     setDashboard(null);
     setTransactionsData(null);
@@ -319,6 +321,41 @@ export default function App() {
     sessionStorage.removeItem('finai_tx_params');
     setActiveTab('overview');
   }
+
+  function handleLogout() {
+    setToken(null);
+    localStorage.removeItem('finco_cached_user');
+    resetLocalSessionState();
+  }
+
+  // Keep tabs synchronized if another tab switches account or logs out
+  useEffect(() => {
+    async function handleStorageChange(e) {
+      if (e.key !== 'finai_token' || e.newValue === e.oldValue) return;
+      if (!e.newValue) {
+        resetLocalSessionState();
+        return;
+      }
+      setNotificationsData({ unread_count: 0, items: [] });
+      setToastNotification(null);
+      lastSeenNotifIdRef.current = 0;
+      setDashboard(null);
+      setTransactionsData(null);
+      setGoalsData(null);
+      try {
+        const me = await api.me();
+        if (getToken() !== e.newValue) return;
+        setUser(me);
+        localStorage.setItem('finco_cached_user', JSON.stringify(me));
+        setActiveTab('overview');
+        loadWorkspace();
+      } catch {
+        // ignore transient sync error
+      }
+    }
+    window.addEventListener('storage', handleStorageChange);
+    return () => window.removeEventListener('storage', handleStorageChange);
+  }, [loadWorkspace]);
 
   async function handleLogoutAllDevices() {
     try {
@@ -359,6 +396,9 @@ export default function App() {
             if (typeof window !== 'undefined' && window.location.hash) {
               window.history.replaceState(null, '', window.location.pathname + window.location.search);
             }
+            setNotificationsData({ unread_count: 0, items: [] });
+            setToastNotification(null);
+            lastSeenNotifIdRef.current = 0;
             setUser(loggedInUser);
             localStorage.setItem('finco_cached_user', JSON.stringify(loggedInUser));
             setActiveTab('overview');

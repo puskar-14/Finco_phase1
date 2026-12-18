@@ -1,4 +1,5 @@
 import React, { useMemo } from 'react';
+import { parseUtcDate } from '../utils/date';
 import {
   ArrowRight,
   BarChart3,
@@ -30,9 +31,8 @@ function getGreeting() {
 }
 
 function formatMemberSince(isoDate) {
-  if (!isoDate) return 'Active account';
-  const parsed = new Date(isoDate);
-  if (Number.isNaN(parsed.getTime())) return 'Active account';
+  const parsed = parseUtcDate(isoDate);
+  if (!parsed) return 'Active account';
   return parsed.toLocaleDateString(undefined, { month: 'short', year: 'numeric' });
 }
 
