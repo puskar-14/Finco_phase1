@@ -468,7 +468,7 @@ export default function App() {
       <div className="min-h-screen bg-[#F7F9FC] dark:bg-[#0B0F17] text-[#111827] dark:text-slate-100 flex flex-col">
       {/* Groww / Sahi Style Sticky Navbar */}
       <header className="sticky top-0 z-30 bg-white/95 dark:bg-[#121823]/95 backdrop-blur-md border-b border-[#E5E9F0] dark:border-[#1E293B]">
-        <div className="max-w-[1440px] mx-auto px-3 sm:px-5 h-16 flex items-center justify-between gap-3">
+        <div className="w-full mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
           {/* Fixed Brand Logo */}
           <button
             type="button"
@@ -799,7 +799,7 @@ export default function App() {
         </div>
 
         {/* Smaller / Split-Screen & Mobile Slide-Bar Nav Strip */}
-        <div className="xl:hidden border-t border-[#F1F5F9] dark:border-[#1E293B]/80 max-w-7xl mx-auto px-2 sm:px-4 py-1.5 flex items-center gap-1.5">
+        <div className="xl:hidden border-t border-[#F1F5F9] dark:border-[#1E293B]/80 w-full mx-auto px-3 sm:px-6 py-1.5 flex items-center gap-1.5">
           <button
             type="button"
             onClick={() => scrollSlideNav(-1)}
@@ -863,7 +863,7 @@ export default function App() {
       </header>
 
       {/* Main Content */}
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
+      <main className="flex-1 w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
         {loadingData && !dashboard && (
           <WaitingLounge
             title="Loading Your Financial Dashboard"

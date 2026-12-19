@@ -404,7 +404,7 @@ export default function AuthView({ onAuthSuccess, theme, onToggleTheme }) {
     <div id="top" className="min-h-screen bg-[#F7F9FC] dark:bg-[#0B0F17] flex flex-col">
       {/* Sticky Navigation Header */}
       <header className="sticky top-0 z-30 bg-white/90 dark:bg-[#121823]/90 backdrop-blur-md border-b border-[#E5E9F0] dark:border-[#1E293B]">
-        <div className="w-full max-w-6xl mx-auto px-6 py-3.5 flex items-center justify-between gap-4">
+        <div className="w-full mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex items-center justify-between gap-4">
           <a href="#top" className="flex items-center gap-2.5">
             <div className="w-9 h-9 rounded-full bg-gradient-to-tr from-[#00B386] to-[#5367FF] flex items-center justify-center shadow-sm">
               <TrendingUp className="w-5 h-5 text-white" />
@@ -467,7 +467,7 @@ export default function AuthView({ onAuthSuccess, theme, onToggleTheme }) {
         </div>
       </header>
 
-      <div className="w-full max-w-6xl mx-auto px-6 py-10 space-y-16">
+      <div className="w-full mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-16">
         <div className="grid lg:grid-cols-12 gap-10 items-center">
           {/* Left Showcase */}
           <div className="lg:col-span-7 space-y-7">
